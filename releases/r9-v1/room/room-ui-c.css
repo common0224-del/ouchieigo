@@ -1,0 +1,31 @@
+/* C-only layout: a stable control rail outside the room's canvas.
+   No renderer, grid, hit-region, furniture or storage changes. */
+html[data-room-preview="c"] .app { --control-rail:164px; --rail-gap:12px; }
+html[data-room-preview="c"] .workspace { padding-right:calc(var(--control-rail) + var(--rail-gap) + 12px); }
+html[data-room-preview="c"] .side-panel,
+html[data-room-preview="c"] .editor { right:calc(10px + env(safe-area-inset-right)); bottom:calc(12px + env(safe-area-inset-bottom)); width:var(--control-rail); max-height:calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding:8px; }
+html[data-room-preview="c"] .side-panel { height:440px; }
+html[data-room-preview="c"] .inventory-heading { flex-wrap:wrap; gap:8px; padding-bottom:8px; }
+html[data-room-preview="c"] .menu-close { min-height:48px; margin-left:auto; }
+html[data-room-preview="c"] .inventory { grid-template-columns:minmax(0,1fr); gap:8px; padding:2px 2px 5px; }
+html[data-room-preview="c"] .furniture-card { min-height:56px; gap:6px; padding:5px; font-size:12px; }
+html[data-room-preview="c"] .furniture-card .icon { width:30px; height:30px; }
+html[data-room-preview="c"] .editor-heading { flex-direction:column; gap:4px; }
+html[data-room-preview="c"] .editor-heading strong { font-size:14px; }
+html[data-room-preview="c"] .editor-heading span { font-size:11px; white-space:normal; }
+html[data-room-preview="c"] .editor-actions { margin-top:8px; grid-template-columns:minmax(0,1fr); gap:8px; }
+html[data-room-preview="c"] .action { min-height:48px; font-size:12px; padding:4px 6px; }
+html[data-room-preview="c"] .menu-toggle { top:calc(12px + env(safe-area-inset-top)); bottom:auto; right:calc(12px + env(safe-area-inset-right)); min-width:var(--control-rail); }
+html[data-room-preview="c"] .room-status { left:12px; top:auto; bottom:10px; transform:none; min-width:0; max-width:calc(100% - 24px); white-space:normal; }
+@media (min-width:1100px) {
+  html[data-room-preview="c"] .app { --control-rail:184px; }
+}
+@media (max-height:360px) and (orientation:landscape) {
+  html[data-room-preview="c"] .editor { padding:6px; max-height:calc(100dvh - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  html[data-room-preview="c"] .editor-actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:6px; }
+  html[data-room-preview="c"] #confirm-button,
+  html[data-room-preview="c"] #rotate-button { grid-column:1 / -1; }
+}
+@media (orientation:portrait) and (max-width:600px) {
+  html[data-room-preview="c"] .rotate-overlay { display:flex; }
+}

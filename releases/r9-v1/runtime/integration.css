@@ -1,0 +1,33 @@
+.integration-warning{position:absolute;top:calc(10px + env(safe-area-inset-top));left:70px;right:10px;z-index:8;padding:8px;border:2px solid white;border-radius:12px;background:#fff0ce;color:#745636;font-size:12px;font-weight:800;pointer-events:none}.integration-error{max-width:420px;margin:auto;padding:24px;border-radius:24px;background:#fff7e9;color:#725538;text-align:center;font:16px system-ui}.integration-error button,.integration-error a{display:inline-flex;min-height:48px;align-items:center;margin:6px;padding:10px;border:3px solid white;border-radius:14px;background:#ffd285;color:#725538;text-decoration:none;font:inherit}.app[hidden]{display:none!important}
+
+.reward-save-warning{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:80;max-width:calc(100vw - 16px);display:flex;gap:8px;align-items:center;background:#fff4d7;color:#705039;border:2px solid white;border-radius:12px;padding:4px 8px;font:14px system-ui;box-shadow:0 2px 4px #0002}.reward-save-warning[hidden]{display:none}.reward-save-warning button{min-width:80px;min-height:48px;border:2px solid white;border-radius:10px;background:#ffdfa6;color:inherit;font:inherit}
+
+/* Phase17: shared, non-interactive wallet in the existing reset slot. */
+.game-reward-header .header-wallet{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;cursor:default;pointer-events:none;user-select:text;font-family:inherit;font-weight:900;font-variant-numeric:tabular-nums}
+.header-wallet .coin-icon{width:17px;height:17px;min-width:17px;flex:none}
+.header-wallet-count{display:block;max-width:38px;font-size:15px;line-height:1;white-space:nowrap}
+.header-wallet[data-digits="4"] .header-wallet-count{font-size:13px}
+.header-wallet[data-digits="5"] .header-wallet-count,.header-wallet[data-digits="6"] .header-wallet-count{font-size:10px}
+.game-reward-header .speech-speed{flex:1 1 48px;width:auto;min-width:48px;max-width:98px;container-type:inline-size}
+@container (max-width:85px){.speed-animal{display:none}}
+.game-reward-header .speech-speed input{width:48px;max-width:100%;flex:1 1 48px}
+#think-screen .game-reward-header .header-center h1{font-size:clamp(12px,3vw,17px)}
+#word-screen .word-combo{position:relative}
+#word-screen .word-combo.is-reward-pop .word-combo-content{visibility:hidden}
+.combo-coin-pop{position:absolute;inset:0;z-index:1;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;pointer-events:none;padding:2px;border:2px solid #fff9e8;border-radius:11px;background:linear-gradient(145deg,#fff6c9,#ffda7b);box-shadow:inset 0 1px 0 #fff;color:#764b39;font:900 11px/1.1 system-ui;text-align:center;white-space:nowrap;animation:combo-coin-pop 1.1s ease-out both}
+.combo-coin-pop[data-layout="one"]{flex-direction:row;gap:1px;padding-inline:0}
+.combo-coin-pop strong{font:inherit}.combo-coin-pop span{font-size:10px}
+@keyframes combo-coin-pop{0%{opacity:0;transform:scale(.94)}15%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.98)}}
+@media(prefers-reduced-motion:reduce){.combo-coin-pop{animation:none}}
+
+/* Phase18: native modal prevents accidental taps on the shop behind it. */
+.purchase-confirm{box-sizing:border-box;width:min(290px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;margin:auto;padding:16px;border:3px solid #fff;border-radius:20px;background:#fff3dc;color:#735b43;box-shadow:0 5px 0 #deb78c,0 10px 28px #634f3e55;text-align:center;font:800 16px/1.35 system-ui}
+.purchase-confirm::backdrop{background:#483a3155}.purchase-confirm p{margin:10px 0}.purchase-confirm .purchase-confirm-status{font-size:13px}.purchase-confirm-status:empty{display:none}.purchase-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.purchase-confirm-actions button{min-height:48px;border:2px solid #fff;border-radius:13px;background:linear-gradient(#e5f5ff,#a4d9eb);box-shadow:0 3px 0 #b79c8b;color:#735b43;font:800 16px system-ui;touch-action:manipulation}.purchase-confirm-actions #purchase-yes{background:linear-gradient(#b5edbb,#64c783)}.purchase-confirm-actions button:disabled{opacity:.55}.purchase-confirm-actions button:focus-visible{outline:3px solid #ef8b74;outline-offset:2px}
+.portrait-home-button{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;border:3px solid #fff;border-radius:16px;background:linear-gradient(#fff5ad,#ffd16f);box-shadow:0 4px 0 #c98c63;color:#735b43;font-size:16px;font-weight:900;text-decoration:none;touch-action:manipulation}.portrait-home-button:focus-visible{outline:3px solid #ef8b74;outline-offset:2px}#portrait-home-status{margin:0;font-size:13px}#portrait-home-status:empty{display:none}
+.coin-result[data-coins="0"]{font-size:15px;color:#8a7564}
+/* Hide the play-time caption/counter behind the Word completion card. */
+#word-screen:has(#word-finish.show) .word-info-row{visibility:hidden}
+
+/* Phase19: keep the existing board rectangle while only the selected four images prepare. */
+#action-screen .action-board[aria-busy="true"]{visibility:hidden;pointer-events:none}
+.action-loading{position:absolute;inset:40% 12% auto;z-index:4;padding:14px;border:3px solid #fff;border-radius:18px;background:#fff3dc;color:#735b43;text-align:center;font:800 16px/1.4 system-ui}.action-loading[hidden]{display:none}.action-loading button{display:block;min-height:48px;margin:10px auto 0;padding:8px 18px;border:3px solid #fff;border-radius:14px;background:#ffd285;color:#735b43;font:inherit}.action-loading button[hidden]{display:none}
