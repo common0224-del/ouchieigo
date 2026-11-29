@@ -77,21 +77,21 @@ jobs:
       - name: Archive and verify all approved files including Pages control file
         shell: bash
         run: |
+          tar --dereference --hard-dereference --directory "$RUNNER_TEMP/ouchieigo-site" -cf "$RUNNER_TEMP/artifact.tar" .
           python3 - "$RUNNER_TEMP/ouchieigo-site" "$RUNNER_TEMP/artifact.tar" <<'PYCODE'
           from pathlib import Path
           import hashlib,json,sys,tarfile
           D=Path(sys.argv[1]); archive=Path(sys.argv[2])
           expected=json.loads(Path('deploy-allowlist.json').read_text())['files']
           expected['.nojekyll']={'bytes':0,'sha256':hashlib.sha256(b'').hexdigest()}
-          with tarfile.open(archive,'w') as t:
-           for name in sorted(expected):
-            t.add(D/name,arcname=name,recursive=False)
           with tarfile.open(archive) as t:
            members=t.getmembers()
-           assert len(members)==358 and {m.name for m in members}==set(expected)
-           for member in members:
-            assert member.isfile() and not member.issym() and not member.islnk()
-            data=t.extractfile(member).read(); v=expected[member.name]
+           assert not any(m.issym() or m.islnk() for m in members)
+           files=[m for m in members if m.isfile()]
+           name=lambda m:m.name[2:] if m.name.startswith('./') else m.name
+           assert len(files)==358 and {name(m) for m in files}==set(expected)
+           for member in files:
+            data=t.extractfile(member).read(); v=expected[name(member)]
             assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'], member.name
           print('Verified Pages tar: 358 files, 24356785 bytes; all SHA256 match')
           PYCODE
