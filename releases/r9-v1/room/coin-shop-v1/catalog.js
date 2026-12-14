@@ -1,8 +1,8 @@
-// Trial prices only. This is the single price source for the private shop.
-export const TRIAL_PRICE=10;
+import{priceFor}from'./pricing.js';
+import {INTERIOR_PRODUCTS} from '../interior-catalog.js';
+// Logical footprint pricing is shared by display and the economy repository.
 export const PRODUCTS=Object.freeze([
- ['bed','ベッド'],['desk','つくえ'],['chair','いす'],['bookshelf','ほんだな'],['round-table','まるテーブル'],['round-rug','まるラグ'],['wall-clock','かべどけい']
-].map(([id,name])=>Object.freeze({id,name,category:'furniture',ownership:'permanent',roomItemId:id,price:TRIAL_PRICE})));
-// Phase 2 deliberately requires the free starter bed to remain non-purchasable.
-// Its shop reference price is PRODUCTS.price; a bed purchase never occurs.
-export const SHOP_CATALOG=Object.freeze(PRODUCTS.map(p=>Object.freeze({id:p.id,category:p.category,ownership:p.ownership,roomItemId:p.roomItemId,price:p.id==='bed'?null:p.price,purchasable:p.id!=='bed'})));
+ ['bed','ベッド'],['desk','つくえ'],['chair','いす'],['bookshelf','ほんだな'],['round-table','まるテーブル'],['round-rug','まるラグ'],['wall-clock','かべどけい'],['window','まど'],['curtain','カーテン'],['sofa','ソファ'],['plant','かんようしょくぶつ'],['tv-stand','テレビだい'],['tv','テレビ'],['chest-of-drawers','タンス'],['floor-lamp','フロアランプ'],['framed-picture','壁掛け絵']
+].map(([id,name])=>Object.freeze({id,name,...(id==='framed-picture'?{englishName:'Framed picture',placement:'wall'}:id==='floor-lamp'?{englishName:'Floor lamp',placement:'floor'}:id==='chest-of-drawers'?{englishName:'Chest of drawers',placement:'floor'}:id==='tv-stand'?{englishName:'TV stand',placement:'floor',repeatable:true,maxOwned:1}:id==='tv'?{englishName:'TV',placement:'furniture-top'}:id==='window'?{englishName:'Window',placement:'wall',repeatable:true,maxOwned:1}:id==='sofa'?{englishName:'Sofa',placement:'floor'}:id==='plant'?{englishName:'Plant',placement:'floor'}:id==='curtain'?{englishName:'Curtains',placement:'window-attachment'}:{}),category:'furniture',ownership:'permanent',roomItemId:id,price:priceFor(id)})));
+// Free initial ownership is independent of the normal sale price.
+export const SHOP_CATALOG=Object.freeze([...PRODUCTS.map(p=>Object.freeze({id:p.id,category:p.category,ownership:p.ownership,roomItemId:p.roomItemId,...(p.repeatable?{repeatable:true}:{}),...(p.maxOwned!==undefined?{maxOwned:p.maxOwned}:{}),price:p.price,purchasable:true})),...INTERIOR_PRODUCTS]);

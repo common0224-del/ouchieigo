@@ -1,0 +1,23 @@
+{
+  "layout": {
+    "width": 512,
+    "height": 416,
+    "halfW": 173.71428571428572,
+    "anchorX": 255.0857142857143,
+    "anchorY": 122.05714285714282
+  },
+  "sourceCrop": [
+    200,
+    80,
+    1320,
+    990
+  ],
+  "uniformScale": 0.45714285714285713,
+  "sourceWorldHalfW": 380.0,
+  "geometryCorrection": "None: planar ratio~0.444 and foot asymmetry require non-minor reprojection; candidate held.",
+  "sourceGeometryFile": "source-geometry.json",
+  "outlinePixels": 38147,
+  "grainPixels": 70284,
+  "noisePixelsRemoved": 17544,
+  "sourceAlphaUnchangedDuringFinishing": true
+}

@@ -1,0 +1,8 @@
+import {gridToScreen} from './coordinates.js';
+import {CHEST_LAYOUTS,CHEST_FILES} from './chest-of-drawers-assets/asset-config.js';
+export const CHEST_THUMBNAIL_URL=new URL('./chest-of-drawers-assets/thumbnail.webp',import.meta.url);
+const sprites=new Map(),statuses=new Map();let loading=null;
+export const chestSpriteFor=rotation=>sprites.get(rotation)??null;
+export const chestSpriteStatus=()=>[0,90,180,270].every(a=>statuses.get(a)==='ready')?'ready':[...statuses.values()].includes('failed')?'failed':'loading';
+export function chestDrawRect(metrics,item,image){const layout=CHEST_LAYOUTS[item.rotation],p=gridToScreen(metrics,item.x,item.y),scale=metrics.halfW/layout.sourceHalfW;return{x:p.x-layout.anchor[0]*scale,y:p.y-layout.anchor[1]*scale,width:image.width*scale,height:image.height*scale};}
+export function loadChestSprites(onChange=()=>{}){if(loading)return loading;if(typeof Image==='undefined')return Promise.resolve(false);loading=Promise.all(Object.entries(CHEST_FILES).map(([angle,url])=>new Promise(resolve=>{const key=Number(angle);statuses.set(key,'loading');const image=new Image();image.onload=()=>{try{const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);const rgba=ctx.getImageData(0,0,image.width,image.height).data,alpha=new Uint8Array(image.width*image.height);for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];sprites.set(key,{image,alpha,width:image.width,height:image.height});statuses.set(key,'ready');resolve(true);}catch{statuses.set(key,'failed');resolve(false);}onChange();};image.onerror=()=>{statuses.set(key,'failed');resolve(false);onChange();};image.src=url.href;}))).then(r=>r.every(Boolean));return loading;}

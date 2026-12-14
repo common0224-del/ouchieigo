@@ -292,22 +292,22 @@ export function loadCatWalkFrames(onChange=()=>{},style='v1',direction='down-rig
   walkLoading.set(key,loadingFrames);
   return loadingFrames;
 }
-export function startCatWalk(cat,startTime,room,{cyclesPerCell=1,direction='down-right'}={}){
+export function startCatWalk(cat,startTime,room,{cyclesPerCell=1,direction='down-right',distance=1,animationOffsetMs=0}={}){
   if(!validCat(cat,room)||!Number.isFinite(startTime)||
-    !Number.isFinite(cyclesPerCell)||cyclesPerCell<=0||
+    !Number.isFinite(cyclesPerCell)||cyclesPerCell<=0||!Number.isFinite(distance)||distance<=0||distance>1||!Number.isFinite(animationOffsetMs)||animationOffsetMs<0||
     !['down-right','down-left','up-right','up-left'].includes(direction)||
-    direction==='down-right'&&cat.col+1>room.cols||
-    direction==='down-left'&&cat.row+1>room.rows||
-    direction==='up-right'&&cat.row-1<0||
-    direction==='up-left'&&cat.col-1<0)return null;
-  return {from:{col:cat.col,row:cat.row},to:{col:cat.col+(direction==='down-right'?1:direction==='up-left'?-1:0),
-    row:cat.row+(direction==='down-left'?1:direction==='up-right'?-1:0)},direction,
-    startTime,durationMs:CAT_WALK_DURATION_MS,cyclesPerCell,cat};
+    direction==='down-right'&&cat.col+distance>room.cols||
+    direction==='down-left'&&cat.row+distance>room.rows||
+    direction==='up-right'&&cat.row-distance<0||
+    direction==='up-left'&&cat.col-distance<0)return null;
+  return {from:{col:cat.col,row:cat.row},to:{col:cat.col+(direction==='down-right'?distance:direction==='up-left'?-distance:0),
+    row:cat.row+(direction==='down-left'?distance:direction==='up-right'?-distance:0)},direction,
+    startTime,durationMs:CAT_WALK_DURATION_MS*distance,cyclesPerCell:cyclesPerCell*distance,animationOffsetMs,cat};
 }
 export function sampleCatWalk(walk,now){
   const elapsed=Math.max(0,Math.min(walk.durationMs,now-walk.startTime));
   const progress=elapsed/walk.durationMs,complete=progress>=1;
-  const frameIndex=complete?null:Math.floor(progress*walk.cyclesPerCell*CAT_WALK_FRAME_COUNT)%CAT_WALK_FRAME_COUNT;
+  const frameIndex=complete?null:Math.floor((progress*walk.cyclesPerCell+(walk.animationOffsetMs??0)/CAT_WALK_DURATION_MS)*CAT_WALK_FRAME_COUNT)%CAT_WALK_FRAME_COUNT;
   return {cat:{...walk.cat,col:walk.from.col+(walk.to.col-walk.from.col)*progress,
     row:walk.from.row+(walk.to.row-walk.from.row)*progress,pose:complete?'sit':'walk',
     facing:complete?'front':(walk.direction??'down-right')},progress,frameIndex,complete};

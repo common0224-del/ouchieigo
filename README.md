@@ -14,7 +14,7 @@
 2. ターミナルで下の2行をそのまま実行します。
 
 ```bash
-cd "/Users/y.komon/Documents/Codex/2026-09-14/referenced-chatgpt-conversation-this-is-an/outputs/everyday-english-kids-v10"
+cd "$(git rev-parse --show-toplevel)"
 ./scripts/optimize-images.sh
 ```
 
@@ -49,7 +49,7 @@ cd "/Users/y.komon/Documents/Codex/2026-09-14/referenced-chatgpt-conversation-th
 ターミナルで次の2行をそのまま実行します。
 
 ```zsh
-cd "/Users/y.komon/Documents/Codex/2026-09-14/referenced-chatgpt-conversation-this-is-an/outputs/everyday-english-kids-v10"
+cd "$(git rev-parse --show-toplevel)"
 zsh tests/run-listen-drag-recovery.zsh
 ```
 
@@ -74,7 +74,7 @@ AUTOMATED TEST PASSED: 3 sizes × 4 scenes, center and near-edge drops
 MacのChromeで、375×667・390×844・430×932 の3サイズについて、ホーム・場所選択・Word Match選択・Item Match・Action Match・Listen & Doの4場面を確認します。ヘッダーの48px操作、画面外へ切れたカードとアイテム、トレーの位置、届け先の重複を検査し、各画面のスクリーンショットを `tests/artifacts/responsive/` に保存します。
 
 ```zsh
-cd "/Users/y.komon/Documents/Codex/2026-09-14/referenced-chatgpt-conversation-this-is-an/outputs/everyday-english-kids-v10"
+cd "$(git rev-parse --show-toplevel)"
 zsh tests/run-layout-check.zsh
 ```
 

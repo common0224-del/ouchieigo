@@ -823,7 +823,7 @@ Additional exclusions: No oversized chest, no chest in front of boy, no contents
 
 ### Put it on. 採用画像 v3b の添付画像
 
-1. 直前の v3a 左コマの生成原画 `/Users/y.komon/.codex/generated_images/01a09c8c-f410-7831-9c4c-50d2efa2ffc2/exec-56ff4b98-a560-4e5c-8108-9cdc88bcb84e.png`：絵のタッチと構図の参考。ほぼ後ろ向きの姿勢は写さない。
+1. 直前の v3a 左コマの生成原画 `非公開の生成原画（ローカル保存）`：絵のタッチと構図の参考。ほぼ後ろ向きの姿勢は写さない。
 2. `private-prototypes/action-match/action-put-on-boy-v1a.png.webp`：帽子・男の子の大きさと、最終右コマの画素の基準。
 3. `docs/characters/boy-daywear-v2.png.webp`：昼服、髪、体型の基準。
 4. `docs/characters/word-target-boy-v1.png.webp`：人物の基準。

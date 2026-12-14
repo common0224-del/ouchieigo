@@ -11,7 +11,7 @@ export const DESK_STYLE_C_FILES=Object.freeze(Object.fromEntries([0,90,180,270].
 export const DESK_ILLUSTRATED_B_BOOKS_FILES=Object.freeze(Object.fromEntries([0,90,180,270].map(angle=>
   [angle,new URL(`./furniture-candidates/desk/desk-direction-${angle}-v4-panel-legs-2p5-illustrated-b-three-books-adopted.webp`,import.meta.url)])));
 // Preserve the old export for historical asset comparisons. Normal loading uses CURRENT.
-export const DESK_CURRENT_FILES=DESK_ART_VERSION==='repair-v2'?DESK_ADOPTED_FILES:DESK_ILLUSTRATED_B_BOOKS_FILES;
+export const DESK_CURRENT_FILES=['repair-v2','redesign-v1'].includes(DESK_ART_VERSION)?DESK_ADOPTED_FILES:DESK_ILLUSTRATED_B_BOOKS_FILES;
 const imageLayouts=new WeakMap();
 const originX=Object.freeze({0:320,90:620,180:320,270:620});
 const originY=1100,sourceHalfW=300;
@@ -76,7 +76,7 @@ export function loadDeskIllustratedBBooksSprites(onChange=()=>{}){
   illustratedBooksLoading=Promise.all(Object.entries(DESK_CURRENT_FILES).map(([angle,url])=>new Promise(resolve=>{
     const image=new Image();
     image.onload=()=>{try{const sprite=makeSprite(image,()=>document.createElement('canvas'));
-      if(DESK_ART_VERSION==='repair-v2')imageLayouts.set(image,DESK_ADOPTED_LAYOUTS[angle]);
+      if(['repair-v2','redesign-v1'].includes(DESK_ART_VERSION))imageLayouts.set(image,DESK_ADOPTED_LAYOUTS[angle]);
       illustratedBooksSprites.set(Number(angle),sprite);resolve(true)}
       catch{illustratedBooksSprites.delete(Number(angle));resolve(false)}onChange()};
     image.onerror=()=>{illustratedBooksSprites.delete(Number(angle));onChange();resolve(false)};

@@ -1,3 +1,14 @@
+import {lampSpriteFor,lampDrawRect} from './floor-lamp-sprite.js';
+import {chestSpriteFor,chestDrawRect} from './chest-of-drawers-sprite.js';
+import {tvSprite,tvStandDrawRect,tvDrawRect} from './tv-sprites.js';
+import {surfaceContactPolygon} from './surface-placement-guide.js';
+import {TV_SIZE,tvParent,surfacePlacement,canAttachTV} from './surface-attachment.js';
+import {plantSpriteFor,plantDrawRect} from './plant-sprite.js';
+import {sofaSpriteFor,sofaDrawRect} from './sofa-sprite.js';
+import {curtainSprite,curtainDrawRect,curtainHit} from './curtain-sprite.js';
+import {curtainParent,canAttachCurtain} from './curtain-attachment.js';
+import {windowSprite,windowDrawRect,windowHit} from './window-sprite.js';
+import {wallPolygon} from './wall-decoration-c.js';
 import {orderSceneEntries} from './scene-depth-c.js';
 import {gridToScreen,footprintPolygon,pointInPolygon} from './coordinates.js';
 import {furnitureView} from './furniture.js';
@@ -14,6 +25,7 @@ import {chairIllustratedASpriteFor} from './chair-illustrated-a-sprites-c.js';
 import {roundTableSpriteFor,roundTableDrawRect} from './round-table-sprites-c.js';
 import {roundRugSprite,roundRugDrawRect,pointInRoundRug} from './round-rug-sprite-c.js';
 import {ROUND_RUG_RADIUS} from './floor-decoration-c.js';
+import {pictureSprite,pictureDrawRect,pictureHit} from './framed-picture-sprite.js';
 import {wallClockSprite,wallClockDrawRect,wallClockHit} from './wall-clock-sprite-c.js';
 import {WALL_CLOCK_RADIUS,wallClockCenter} from './wall-decoration-c.js';
 import {catSpriteFor,catDrawRect,catDrawRectAtAnchor} from './cat-c.js';
@@ -47,49 +59,56 @@ function texturedSurface(ctx,points,image,origin,axisX,axisY,fallback) {
   ctx.restore();
 }
 
-function drawWalls(ctx,m) {
+function drawWalls(ctx,m,wallMaterialId=ROOM_C_MATERIALS.leftWallpaperId) {
   const o=gridToScreen(m,0,0),left=gridToScreen(m,0,m.rows),right=gridToScreen(m,m.cols,0);
   const lift=p=>({x:p.x,y:p.y-m.wallPixels});
   const top=lift(o),leftTop=lift(left),rightTop=lift(right),down={x:0,y:m.wallPixels};
-  texturedSurface(ctx,[leftTop,top,o,left],materialImage(ROOM_C_MATERIALS.leftWallpaperId),
+  texturedSurface(ctx,[leftTop,top,o,left],materialImage(wallMaterialId),
     top,{x:leftTop.x-top.x,y:leftTop.y-top.y},down,'#fffaf3');
-  texturedSurface(ctx,[top,rightTop,right,o],materialImage(ROOM_C_MATERIALS.rightWallpaperId),
+  texturedSurface(ctx,[top,rightTop,right,o],materialImage(wallMaterialId),
     top,{x:rightTop.x-top.x,y:rightTop.y-top.y},down,'#f9f7f4');
   ctx.save();ctx.globalAlpha=.11;
   polygon(ctx,[top,rightTop,right,o],'#a6a1a1');
   ctx.restore();
   const rim=Math.max(4,m.halfW*.17),baseboard=Math.max(4,m.halfW*.20);
-  line(ctx,leftTop,top,'#d9b38b',rim+3);line(ctx,top,rightTop,'#d9b38b',rim+3);
-  line(ctx,leftTop,top,'#fff0d5',rim);line(ctx,top,rightTop,'#fff0d5',rim);
-  line(ctx,leftTop,left,'#cab9ac',Math.max(4,m.halfW*.14));
-  line(ctx,leftTop,left,'#fff7ec',Math.max(3,m.halfW*.10));
-  line(ctx,rightTop,right,'#c6b7ac',Math.max(4,m.halfW*.14));
-  line(ctx,rightTop,right,'#fff9f2',Math.max(3,m.halfW*.10));
-  line(ctx,left,o,'#bca895',baseboard+3);
-  line(ctx,o,right,'#bca895',baseboard+3);
-  line(ctx,left,o,'#fffdf8',baseboard);
-  line(ctx,o,right,'#fffdf8',baseboard);
-  line(ctx,left,o,'#ffffff',Math.max(1,m.halfW*.035));
-  line(ctx,o,right,'#ffffff',Math.max(1,m.halfW*.035));
-  line(ctx,top,o,'#d4c4b6',Math.max(1,m.halfW*.035));
+  line(ctx,leftTop,top,'#d3c9bc',rim+3);line(ctx,top,rightTop,'#d3c9bc',rim+3);
+  line(ctx,leftTop,top,'#f7f3eb',rim);line(ctx,top,rightTop,'#f7f3eb',rim);
+  line(ctx,leftTop,left,'#d2c9be',Math.max(4,m.halfW*.14));
+  line(ctx,leftTop,left,'#f8f5ef',Math.max(3,m.halfW*.10));
+  line(ctx,rightTop,right,'#d0c7bc',Math.max(4,m.halfW*.14));
+  line(ctx,rightTop,right,'#f8f5ef',Math.max(3,m.halfW*.10));
+  line(ctx,left,o,'#d2c7b8',baseboard+3);
+  line(ctx,o,right,'#d2c7b8',baseboard+3);
+  line(ctx,left,o,'#faf8f2',baseboard);
+  line(ctx,o,right,'#faf8f2',baseboard);
+  line(ctx,left,o,'#fcfaf5',Math.max(1,m.halfW*.035));
+  line(ctx,o,right,'#fcfaf5',Math.max(1,m.halfW*.035));
+  line(ctx,top,o,'#d9cfc3',Math.max(1,m.halfW*.035));
 }
 
+// Color-only finish selection; the standard branch retains the original paint constants exactly.
+const FLOOR_FINISHES=Object.freeze({
+ 'interior-floor-warm':{side:'#beb4a3',shadow:'#a79c8d',rim:'#f7f3ec',base:'#e8e2d8',light:'#faf7f1',shade:'#d5cfc4'},
+ 'interior-floor-light':{side:'#8f6747',shadow:'#77543e',rim:'#c6a381',base:'#a17a57',light:'#d0b396',shade:'#956e4e'},
+ 'interior-floor-beige':{side:'#9f9a93',shadow:'#85817a',rim:'#dfd9d1',base:'#bdb9b3',light:'#e2ded8',shade:'#aca8a2'}
+});
 function drawFloor(ctx,m,draft,floorMaterialId=ROOM_C_MATERIALS.floorMaterialId) {
+  const finish=FLOOR_FINISHES[floorMaterialId]??{side:'#c98f5d',shadow:'#aa744f',rim:'#fbe5bd',base:'#f5d7a9',light:'#fff9e9',shade:'#d5a36d'};
   const o=gridToScreen(m,0,0),a=gridToScreen(m,m.cols,0),
     b=gridToScreen(m,m.cols,m.rows),c=gridToScreen(m,0,m.rows);
   const thick=Math.max(5,m.halfH*.48);
   // Side faces precede the top so the outer wood rim has an unbroken silhouette.
-  polygon(ctx,[a,b,{x:b.x,y:b.y+thick},{x:a.x,y:a.y+thick}],'#c98f5d');
-  polygon(ctx,[b,c,{x:c.x,y:c.y+thick},{x:b.x,y:b.y+thick}],'#aa744f');
+  polygon(ctx,[a,b,{x:b.x,y:b.y+thick},{x:a.x,y:a.y+thick}],finish.side);
+  polygon(ctx,[b,c,{x:c.x,y:c.y+thick},{x:b.x,y:b.y+thick}],finish.shadow);
   texturedSurface(ctx,[o,a,b,c],materialImage(floorMaterialId),
-    o,{x:a.x-o.x,y:a.y-o.y},{x:c.x-o.x,y:c.y-o.y},'#f5d7a9');
+    o,{x:a.x-o.x,y:a.y-o.y},{x:c.x-o.x,y:c.y-o.y},finish.base);
   ctx.save();ctx.globalAlpha=.16;
   const warmth=ctx.createLinearGradient(o.x,o.y,b.x,b.y);
-  warmth.addColorStop(0,'#fff9e9');warmth.addColorStop(1,'#d5a36d');
+  warmth.addColorStop(0,finish.light);warmth.addColorStop(1,finish.shade);
   polygon(ctx,[o,a,b,c],warmth);
   ctx.restore();
-  line(ctx,a,b,'#fbe5bd',Math.max(1,m.halfW*.04));
-  line(ctx,b,c,'#fbe5bd',Math.max(1,m.halfW*.04));
+  line(ctx,a,b,finish.rim,Math.max(1,m.halfW*.04));
+  line(ctx,b,c,finish.rim,Math.max(1,m.halfW*.04));
   if(draft) {
     for(let row=0;row<m.rows;row++) for(let col=0;col<m.cols;col++) {
       const cell=footprintPolygon(m,col,row,1,1);
@@ -186,35 +205,51 @@ function convexHull(points) {
   return [...half(sorted).slice(0,-1),...half([...sorted].reverse()).slice(0,-1)];
 }
 
-function boundsFor(m,item) {
+function boundsFor(m,item,artTopHeight) {
   const points=[...footprintPolygon(m,item.x,item.y,item.width,item.depth),
-    ...footprintPolygon(m,item.x,item.y,item.width,item.depth,item.height===4?3.35:item.height===2.5?2.5:item.height===2?1.55:item.height===1&&item.typeId==='chair'?1.45:.8)];
+    ...footprintPolygon(m,item.x,item.y,item.width,item.depth,artTopHeight??(item.height===4?3.35:item.height===2.5?2.5:item.height===2?1.55:item.height===1&&item.typeId==='chair'?1.45:.8))];
   return {minX:Math.min(...points.map(p=>p.x)),maxX:Math.max(...points.map(p=>p.x)),
     minY:Math.min(...points.map(p=>p.y)),maxY:Math.max(...points.map(p=>p.y)),outline:convexHull(points)};
 }
 
 function drawFurniture(ctx,m,item,t,ghost=false,options={}) {
   const view=furnitureView(item);
-  const roundTable=view.typeId==='round-table';
+  if(view.typeId==='floor-lamp'){
+    const sprite=lampSpriteFor(view.rotation);if(!sprite)return null;
+    const rect=lampDrawRect(m,view,sprite.image);ctx.save();if(ghost)ctx.globalAlpha=.68;
+    ctx.drawImage(sprite.image,rect.x,rect.y,rect.width,rect.height);ctx.restore();
+    return {minX:rect.x,maxX:rect.x+rect.width,minY:rect.y,maxY:rect.y+rect.height,
+      outline:[{x:rect.x,y:rect.y},{x:rect.x+rect.width,y:rect.y},{x:rect.x+rect.width,y:rect.y+rect.height},{x:rect.x,y:rect.y+rect.height}],sprite,rect,flipX:false};
+  }
+  if(view.typeId==='chest-of-drawers'){
+    const sprite=chestSpriteFor(view.rotation);if(!sprite)return null;
+    const rect=chestDrawRect(m,view,sprite.image);ctx.save();if(ghost)ctx.globalAlpha=.68;
+    ctx.drawImage(sprite.image,rect.x,rect.y,rect.width,rect.height);ctx.restore();
+    return {minX:rect.x,maxX:rect.x+rect.width,minY:rect.y,maxY:rect.y+rect.height,
+      outline:[{x:rect.x,y:rect.y},{x:rect.x+rect.width,y:rect.y},{x:rect.x+rect.width,y:rect.y+rect.height},{x:rect.x,y:rect.y+rect.height}],sprite,rect,flipX:false};
+  }
+  const roundTable=view.typeId==='round-table',sofa=view.typeId==='sofa',plant=view.typeId==='plant',tvStand=view.typeId==='tv-stand';
+  if(tvStand&&!tvSprite('tv-stand',view.rotation))return null;
+  if(plant&&!plantSpriteFor())return null;
+  if(sofa&&!sofaSpriteFor(view.rotation))return null;
   // A failed image load must not produce a rectangle hit target or stop other furniture.
   if(roundTable&&!roundTableSpriteFor(view.rotation))return null;
-  if(options.deskV4Mode&&view.typeId==='desk')view.height=2.5;
   const v9=options.bookshelfV9Mode&&view.typeId==='bookshelf';
   const deskV4=options.deskV4Mode&&view.typeId==='desk';
   const chairV3=options.chairV3Mode&&view.typeId==='chair';
   const chairV4=options.chairV4Mode&&view.typeId==='chair';
   const chairIllustratedA=options.chairIllustratedAMode&&view.typeId==='chair';
-  const sprite=roundTable?roundTableSpriteFor(view.rotation):chairIllustratedA?(chairIllustratedASpriteFor(view.rotation)||chairV4SpriteFor(view.rotation)):chairV4?chairV4SpriteFor(view.rotation):chairV3?chairV3SpriteFor(view.rotation):deskV4?(options.deskIllustratedBBooksMode?deskIllustratedBBooksSpriteFor(view.rotation):options.deskStyleCMode?deskStyleCSpriteFor(view.rotation):deskV4SpriteFor(view.rotation)):v9?(options.bookshelfIllustratedBBooksMode?bookshelfIllustratedBBooksSpriteFor(view.rotation):null)||bookshelfV9SpriteFor(view.rotation):options.furnitureV2Mode?furnitureSpriteFor(view.typeId,view.rotation):
+  const sprite=tvStand?tvSprite('tv-stand',view.rotation):plant?plantSpriteFor():sofa?sofaSpriteFor(view.rotation):roundTable?roundTableSpriteFor(view.rotation):chairIllustratedA?(chairIllustratedASpriteFor(view.rotation)||chairV4SpriteFor(view.rotation)):chairV4?chairV4SpriteFor(view.rotation):chairV3?chairV3SpriteFor(view.rotation):deskV4?(options.deskIllustratedBBooksMode?deskIllustratedBBooksSpriteFor(view.rotation):options.deskStyleCMode?deskStyleCSpriteFor(view.rotation):deskV4SpriteFor(view.rotation)):v9?(options.bookshelfIllustratedBBooksMode?bookshelfIllustratedBBooksSpriteFor(view.rotation):null)||bookshelfV9SpriteFor(view.rotation):options.furnitureV2Mode?furnitureSpriteFor(view.typeId,view.rotation):
     options.bedV2Mode&&view.typeId==='bed'?bedSpriteFor(view.rotation):null;
-  const flipX=!v9&&!deskV4&&!chairV3&&!chairV4&&!chairIllustratedA&&options.furnitureV2Mode&&furnitureSpriteFlipX(view.typeId,view.rotation);
+  const flipX=!tvStand&&!plant&&!sofa&&!v9&&!deskV4&&!chairV3&&!chairV4&&!chairIllustratedA&&options.furnitureV2Mode&&furnitureSpriteFlipX(view.typeId,view.rotation);
   const foot=footprintPolygon(m,view.x,view.y,view.width,view.depth);
   const middle=foot.reduce((p,q)=>({x:p.x+q.x/4,y:p.y+q.y/4}),{x:0,y:0});
   ctx.save();if(ghost) ctx.globalAlpha=.68;
-  if(!(roundTable||chairIllustratedA||chairV4||chairV3||deskV4||v9||options.furnitureV2Mode||options.bedV2Mode&&view.typeId==='bed')) {
+  if(!(tvStand||plant||sofa||roundTable||chairIllustratedA||chairV4||chairV3||deskV4||v9||options.furnitureV2Mode||options.bedV2Mode&&view.typeId==='bed')) {
     ctx.fillStyle=t.shadow;ctx.beginPath();ctx.ellipse(middle.x,middle.y+2,
       Math.max(8,view.width*m.halfW*.65),Math.max(4,view.depth*m.halfH*.38),0,0,Math.PI*2);ctx.fill();
   }
-  const rect=sprite?(roundTable?roundTableDrawRect(m,view,sprite.image):chairIllustratedA||chairV4?chairV4DrawRect(m,view,sprite.image):chairV3?chairV3DrawRect(m,view,sprite.image):deskV4?deskV4DrawRect(m,view,sprite.image):v9?bookshelfV9DrawRect(m,view,sprite.image):options.furnitureV2Mode?
+  const rect=sprite?(tvStand?tvStandDrawRect(m,view,sprite.image):plant?plantDrawRect(m,view,sprite.image):sofa?sofaDrawRect(m,view,sprite.image):roundTable?roundTableDrawRect(m,view,sprite.image):chairIllustratedA||chairV4?chairV4DrawRect(m,view,sprite.image):chairV3?chairV3DrawRect(m,view,sprite.image):deskV4?deskV4DrawRect(m,view,sprite.image):v9?bookshelfV9DrawRect(m,view,sprite.image):options.furnitureV2Mode?
     furnitureV2DrawRect(m,view,sprite.image):bedV2DrawRect(m,view,sprite.image)):null;
   if(sprite) {
     if(flipX) {ctx.translate(rect.x+rect.width,rect.y);ctx.scale(-1,1);ctx.drawImage(sprite.image,0,0,rect.width,rect.height);}
@@ -225,7 +260,8 @@ function drawFurniture(ctx,m,item,t,ghost=false,options={}) {
   if(sprite) return {minX:rect.x,maxX:rect.x+rect.width,minY:rect.y,maxY:rect.y+rect.height,
     outline:[{x:rect.x,y:rect.y},{x:rect.x+rect.width,y:rect.y},
       {x:rect.x+rect.width,y:rect.y+rect.height},{x:rect.x,y:rect.y+rect.height}],sprite,rect,flipX};
-  return boundsFor(m,view);
+  // Legacy procedural art has independent visual hit bounds; maximum envelopes do not resize it.
+  return boundsFor(m,view,view.typeId==='chair'?1.45:view.typeId==='desk'&&!deskV4?1.55:undefined);
 }
 
 export function drawRoom(ctx,m,state,draft=null,options={}) {
@@ -237,14 +273,44 @@ export function drawRoom(ctx,m,state,draft=null,options={}) {
   const shadow=gridToScreen(m,m.cols*.5,m.rows*.5);
   ctx.save();ctx.fillStyle='rgba(70,100,112,.12)';ctx.beginPath();
   ctx.ellipse(shadow.x,shadow.y+m.halfH*5,m.halfW*7,m.halfH*2.6,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  drawWalls(ctx,m);drawFloor(ctx,m,draft||options.rugDraft,options.floorMaterialId);
+  drawWalls(ctx,m,options.wallMaterialId);drawFloor(ctx,m,draft||options.rugDraft,options.floorMaterialId);
+  const windows=(options.windows??[options.windowItem]).filter(Boolean).map(p=>options.windowDraft?.proposal.id===p.id?options.windowDraft.proposal:p);
+  for(const windowItem of windows){
+  const windowImage=windowItem?.placed?windowSprite(windowItem.wall):null;
+  if(windowImage){
+    const r=windowDrawRect(m,windowItem,windowImage),wall=wallPolygon(m,windowItem.wall);
+    ctx.save();ctx.beginPath();wall.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();if(!options.windowDraft?.outsidePending)ctx.clip();
+    if(options.windowDraft?.outsideDelta)ctx.translate(options.windowDraft.outsideDelta.x,options.windowDraft.outsideDelta.y);
+    if(options.windowDraft?.id===windowItem.id)ctx.globalAlpha=.75;
+    ctx.drawImage(windowImage,r.x,r.y,r.width,r.height);ctx.restore();
+  }
+  }
+  const curtain=options.curtainDraft?.proposal??options.curtain;
+  const curtainWindow=curtainParent(curtain,windows);
+  const childMotion=options.childDrag;
+  const curtainImage=curtainWindow&&!(childMotion?.kind==='attachment'&&!childMotion.snapped)?curtainSprite(curtainWindow.wall):null;
+  if(curtainImage){
+    const r=curtainDrawRect(m,curtainWindow,curtainImage),wall=wallPolygon(m,curtainWindow.wall);
+    ctx.save();ctx.beginPath();wall.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();if(!options.curtainDraft?.outsidePending&&!options.windowDraft?.outsidePending)ctx.clip();
+    const outside=options.curtainDraft?.outsideDelta??options.windowDraft?.outsideDelta;if(outside)ctx.translate(outside.x,outside.y);
+    if(options.curtainDraft||options.windowDraft)ctx.globalAlpha=.75;
+    ctx.drawImage(curtainImage,r.x,r.y,r.width,r.height);ctx.restore();
+  }
+  if(options.curtainDraft&&options.curtainDraft.mode!=='store'&&!childMotion&&(!options.curtainDraft.direct||options.curtainDraft.dragging))for(const p of windows.filter(w=>w.placed)){
+    const at=(u,h)=>p.wall==='left'?gridToScreen(m,0,u,h):gridToScreen(m,u,0,h),target={...options.curtainDraft.proposal,placed:true,parentInstanceId:p.id};
+    const allowed=canAttachCurtain(target,windows,state.room,options.wallClock);
+    polygon(ctx,[at(p.position-1.5,p.height-1),at(p.position+1.5,p.height-1),at(p.position+1.5,p.height+1),at(p.position-1.5,p.height+1)],'rgba(129,217,157,.12)',allowed?'#298d69':'#ce6666',Math.max(3,m.halfW*.07));
+  }
   const clock=options.clockDraft?.proposal??options.wallClock;
   const clockImage=clock?.placed?wallClockSprite(clock.wall):null;
   if(clockImage){
     const rect=wallClockDrawRect(m,clock,clockImage);
-    ctx.save();if(options.clockDraft)ctx.globalAlpha=.75;
+    ctx.save();if(options.clockDraft?.outsideDelta)ctx.translate(options.clockDraft.outsideDelta.x,options.clockDraft.outsideDelta.y);if(options.clockDraft)ctx.globalAlpha=.75;
     ctx.drawImage(clockImage,rect.x,rect.y,rect.width,rect.height);ctx.restore();
   }
+  const picture=options.pictureDraft?.proposal??options.picture;
+  const pictureImage=picture?.placed?pictureSprite(picture.wall):null;
+  if(pictureImage){const rect=pictureDrawRect(m,picture,pictureImage);ctx.save();if(options.pictureDraft?.outsideDelta)ctx.translate(options.pictureDraft.outsideDelta.x,options.pictureDraft.outsideDelta.y);if(options.pictureDraft)ctx.globalAlpha=.75;ctx.drawImage(pictureImage,rect.x,rect.y,rect.width,rect.height);ctx.restore();}
   const rug=options.rugDraft?options.rugDraft.proposal:options.roundRug;
   const rugImage=roundRugSprite();
   if(rug?.placed&&rugImage){
@@ -253,7 +319,8 @@ export function drawRoom(ctx,m,state,draft=null,options={}) {
     const floor=footprintPolygon(m,0,0,m.cols,m.rows);
     ctx.beginPath();ctx.moveTo(floor[0].x,floor[0].y);
     for(const p of floor.slice(1))ctx.lineTo(p.x,p.y);
-    ctx.closePath();ctx.clip();
+    ctx.closePath();if(!options.rugDraft?.outsidePending)ctx.clip();
+    if(options.rugDraft?.outsideDelta)ctx.translate(options.rugDraft.outsideDelta.x,options.rugDraft.outsideDelta.y);
     if(options.rugDraft)ctx.globalAlpha=.75;
     ctx.drawImage(rugImage,rect.x,rect.y,rect.width,rect.height);ctx.restore();
   }
@@ -265,6 +332,22 @@ export function drawRoom(ctx,m,state,draft=null,options={}) {
         polygon(ctx,footprintPolygon(m,col,row,1,1),draft.valid?theme.valid:theme.invalid,
           draft.valid?theme.validLine:theme.invalidLine,2);
       }
+  }
+  const effectiveTV=options.tvDraft?.proposal??options.television;
+  const parentPreview=draft?.proposal?.typeId==='tv-stand'?{...state,instances:state.instances.map(i=>i.id===draft.id?draft.proposal:i)}:state;
+  function drawAttachedTV(parent,regions,ghost=false){
+    if(childMotion?.kind==='surface-attachment'&&!childMotion.snapped)return;
+    if(!effectiveTV?.placed||effectiveTV.parentInstanceId!==parent.id||!parent.placed)return;
+    const derived=surfacePlacement(effectiveTV,parentPreview),sprite=derived&&tvSprite('tv',derived.rotation);
+    if(!sprite)return;const rect=tvDrawRect(m,effectiveTV,parentPreview,sprite.image);if(!rect)return;
+    ctx.save();if(options.tvDraft?.outsideDelta)ctx.translate(options.tvDraft.outsideDelta.x,options.tvDraft.outsideDelta.y);if(ghost||options.tvDraft)ctx.globalAlpha=.68;ctx.drawImage(sprite.image,rect.x,rect.y,rect.width,rect.height);ctx.restore();
+    regions.push({id:effectiveTV.id,bounds:{minX:rect.x,maxX:rect.x+rect.width,minY:rect.y,maxY:rect.y+rect.height,rect,sprite,outline:[]}});
+  }
+  function drawSurfaceGuide(parent){
+    if(!options.tvDraft||options.tvDraft.mode==='store'||childMotion||options.tvDraft.direct&&!options.tvDraft.dragging||parent.typeId!=='tv-stand'||!parent.placed)return;
+    const candidate={...options.tvDraft.proposal,placed:true,parentInstanceId:parent.id,pointId:'tv-center'},placement=surfacePlacement(candidate,parentPreview);
+    const points=surfaceContactPolygon(m,placement,TV_SIZE),valid=canAttachTV(candidate,parentPreview);
+    if(points.length===4)polygon(ctx,points,valid?'rgba(100,200,140,.15)':'rgba(200,100,100,.1)',valid?'#298d69':'#ce6666',2);
   }
   const sorted=state.instances.filter(item=>item.placed&&item.id!==draft?.id)
     .map(item=>({item}));
@@ -287,13 +370,20 @@ export function drawRoom(ctx,m,state,draft=null,options={}) {
         :lieTailWagImage?catLieTailWagDrawRect(m,entry.cat,catImage)
         :catDrawRect(m,entry.cat,catImage,options.catWalkStyle);
       ctx.drawImage(catImage,rect.x,rect.y,rect.width,rect.height);
+      options.onAudioCat?.({image:catImage,rect,index:hitRegions.length});
       continue;
     }
     const item=entry.item,bounds=drawFurniture(ctx,m,item,theme,false,options);
     if(bounds)hitRegions.push({id:item.id,bounds});
+    drawSurfaceGuide(item);
+    drawAttachedTV(item,hitRegions);
   }
-  if(draft?.proposal.placed&&Number.isInteger(draft.proposal.x)&&Number.isInteger(draft.proposal.y))
-    drawFurniture(ctx,m,draft.proposal,theme,true,options);
+  if(draft?.proposal.placed&&Number.isInteger(draft.proposal.x)&&Number.isInteger(draft.proposal.y)){
+    ctx.save();if(draft.outsideDelta)ctx.translate(draft.outsideDelta.x,draft.outsideDelta.y);
+    const ghost=!draft.direct||Boolean(draft.dragging),bounds=drawFurniture(ctx,m,draft.proposal,theme,ghost,options);
+    if(draft.direct&&bounds)hitRegions.push({id:draft.id,bounds});
+    drawSurfaceGuide(draft.proposal);drawAttachedTV(draft.proposal,hitRegions,ghost);ctx.restore();
+  }
   // The edit outline stays visible even when ordinary furniture covers the rug.
   if(options.rugDraft?.proposal.placed){
     const proposal=options.rugDraft.proposal,points=[];
@@ -312,7 +402,43 @@ export function drawRoom(ctx,m,state,draft=null,options={}) {
     }
     polygon(ctx,points,'rgba(255,255,255,.03)',options.clockDraft.valid?'#298d69':'#ce6666',Math.max(2,m.halfW*.055));
   }
+  if(options.pictureDraft?.proposal.placed){const item=options.pictureDraft.proposal,at=(u,z)=>item.wall==='left'?gridToScreen(m,0,u,z):gridToScreen(m,u,0,z);polygon(ctx,[at(item.position-1,item.height-.5),at(item.position+1,item.height-.5),at(item.position+1,item.height+.5),at(item.position-1,item.height+.5)],'rgba(255,255,255,.03)',options.pictureDraft.valid?'#298d69':'#ce6666',Math.max(2,m.halfW*.055));}
+  if(options.windowDraft?.proposal.placed){
+    const item=options.windowDraft.proposal,half=1.5,h=1,at=(p,z)=>item.wall==='left'?gridToScreen(m,0,p,z):gridToScreen(m,p,0,z);
+    polygon(ctx,[at(item.position-half,item.height-h),at(item.position+half,item.height-h),at(item.position+half,item.height+h),at(item.position-half,item.height+h)],'rgba(255,255,255,.03)',options.windowDraft.valid?'#298d69':'#ce6666',Math.max(2,m.halfW*.055));
+  }
+  if(childMotion&&!childMotion.overStorage){
+    for(const guide of childMotion.guides){
+      if(guide.points.length<3)continue;
+      ctx.save();ctx.setLineDash(guide.valid?[6,3]:[2,5]);
+      polygon(ctx,guide.points,guide.valid?'rgba(129,217,157,.09)':'rgba(180,150,140,.04)',guide.valid?'#298d69':'#9c8177',2);
+      ctx.setLineDash([]);const center=guide.points.reduce((p,q)=>({x:p.x+q.x/guide.points.length,y:p.y+q.y/guide.points.length}),{x:0,y:0});
+      ctx.font='bold 16px system-ui';ctx.fillStyle=guide.valid?'#246e52':'#856d65';ctx.fillText(guide.valid?'✓':'×',center.x-5,center.y+5);ctx.restore();
+    }
+    if(!childMotion.snapped){
+      const image=childMotion.kind==='attachment'?curtainSprite(childMotion.wall):tvSprite('tv',childMotion.rotation)?.image,r=childMotion.rect;
+      if(image&&r){ctx.save();ctx.globalAlpha=.72;ctx.drawImage(image,r.x,r.y,r.width,r.height);ctx.restore();}
+    }
+  }
+  if(options.selection){
+    const selected=options.selection,item=selected.proposal;
+    ctx.save();ctx.strokeStyle='#4d927b';ctx.lineWidth=2;ctx.setLineDash([4,3]);
+    if(selected.kind==='floor-decoration'){
+      ctx.beginPath();for(let i=0;i<=96;i++){const a=i*Math.PI/48,p=gridToScreen(m,item.centerX+ROUND_RUG_RADIUS*Math.cos(a),item.centerY+ROUND_RUG_RADIUS*Math.sin(a));if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);}ctx.stroke();
+    }else if(selected.kind==='wall-decoration'){
+      const isPicture=item.typeId==='framed-picture',image=isPicture?pictureSprite(item.wall):item.typeId==='window'?windowSprite(item.wall):wallClockSprite(item.wall),r=image&&(isPicture?pictureDrawRect(m,item,image):item.typeId==='window'?windowDrawRect(m,item,image):wallClockDrawRect(m,item,image));if(r)selectionCorners(ctx,r);
+    }else if(selected.kind==='attachment'||selected.kind==='surface-attachment'){
+      const parent=selected.kind==='attachment'?curtainParent(item,windows):null,placement=selected.kind==='surface-attachment'?surfacePlacement(item,state):null;
+      const image=parent?curtainSprite(parent.wall):placement?tvSprite('tv',placement.rotation)?.image:null;
+      const r=image&&(parent?curtainDrawRect(m,parent,image):tvDrawRect(m,item,state,image));if(r)selectionCorners(ctx,r);
+    }else if(item?.placed){const view=furnitureView(item);polygon(ctx,footprintPolygon(m,item.x,item.y,view.width,view.depth),'rgba(255,255,255,0)','#4d927b',2);}
+    ctx.restore();
+  }
   return hitRegions;
+}
+function selectionCorners(ctx,r){
+ const n=Math.min(12,r.width*.15,r.height*.15);ctx.setLineDash([]);ctx.beginPath();
+ for(const[x,y,dx,dy]of[[r.x,r.y,1,1],[r.x+r.width,r.y,-1,1],[r.x+r.width,r.y+r.height,-1,-1],[r.x,r.y+r.height,1,-1]]){ctx.moveTo(x+dx*n,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*n);}ctx.stroke();
 }
 
 export function hitFurniture(regions,x,y) {
@@ -322,10 +448,17 @@ export function hitFurniture(regions,x,y) {
 
 // The rug is not furniture. In normal mode, only its exposed pixels are a
 // fallback target after all visible furniture has had first refusal.
-export function hitRoomTarget(regions,metrics,rug,rugReady,x,y,clock=null) {
+export function hitRoomTarget(regions,metrics,rug,rugReady,x,y,clock=null,windowItems=[],curtain=null,picture=null) {
   const id=hitFurniture(regions,x,y);
-  if(id)return {kind:'furniture',id};
+  if(id)return {kind:id==='tv-1'?'surface-attachment':'furniture',id};
   if(rugReady&&pointInRoundRug(metrics,rug,x,y))return {kind:'floor-decoration',id:rug.id};
+  // Test frontmost opaque attachment pixels first; transparent pixels fall through.
+  const windows=(Array.isArray(windowItems)?windowItems:[windowItems]).filter(Boolean);
+  const parent=curtainParent(curtain,windows);
+  if(parent&&curtainHit(metrics,parent,x,y))return {kind:'attachment',id:curtain.id};
+  const target=[...windows].reverse().find(p=>windowHit(metrics,p,x,y));
+  if(target)return {kind:'wall-decoration',id:target.id};
+  if(pictureHit(metrics,picture,x,y))return {kind:'wall-decoration',id:picture.id};
   return wallClockHit(metrics,clock,x,y)?{kind:'wall-decoration',id:clock.id}:null;
 }
 

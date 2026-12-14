@@ -9,6 +9,7 @@ export const CAT_FURNITURE_COLLISION=Object.freeze({
   bed:{overhang:[.06,.08,.06,.10],futureLanding:true,feature:'mattress/frame'},
   desk:{overhang:[.08,.05,.08,.08],futureLanding:true,feature:'desktop'},
   chair:{overhang:[.035,.04,.035,.055],futureLanding:true,feature:'seat/legs'},
+  'chest-of-drawers':{overhang:[0,0,0,0],futureLanding:false,feature:'resized 1x1 body; no structural overhang'},
   bookshelf:{overhang:[.02,.025,.02,.04],futureLanding:false,feature:'plinth/shelves'},
   'round-table':{overhang:[.05,.05,.05,.05],futureLanding:true,feature:'tabletop (conservative square)'},
 });
@@ -62,13 +63,14 @@ export function catSegmentSafe(nav,from,to){
   const y0=Math.min(from.row,to.row)-h.row,y1=Math.max(from.row,to.row)+h.row;
   return !nav.regions.some(b=>x1>b.x-(b.margin??m)+1e-9&&x0<b.x+b.width+(b.margin??m)-1e-9&&y1>b.y-(b.margin??m)+1e-9&&y0<b.y+b.depth+(b.margin??m)-1e-9);
 }
-export function catReachablePaths(nav,from,maxSteps=4){
+export function catReachablePaths(nav,from,maxSteps=4,{step=1,maxNodes=Infinity}={}){
+  if(!Number.isFinite(step)||step<=0||step>1||maxNodes<1)return [];
   const key=p=>`${p.col},${p.row}`,seen=new Set([key(from)]),queue=[{point:from,path:[]}],result=[];
   if(!catPositionSafe(nav,from,'walking'))return result;
   for(let i=0;i<queue.length;i++){
-    const {point,path}=queue[i];if(path.length===maxSteps)continue;
+    const {point,path}=queue[i];if(path.length===maxSteps||seen.size>=maxNodes)continue;
     for(const [dc,dr] of [[1,0],[0,1],[-1,0],[0,-1]]){
-      const next={col:point.col+dc,row:point.row+dr};
+      const next={col:dc?Number((point.col+dc*step).toFixed(6)):point.col,row:dr?Number((point.row+dr*step).toFixed(6)):point.row};
       if(seen.has(key(next))||!catSegmentSafe(nav,point,next))continue;
       seen.add(key(next));const route=[...path,next];queue.push({point:next,path:route});
       if(catPositionSafe(nav,next,'sitting'))result.push(route);

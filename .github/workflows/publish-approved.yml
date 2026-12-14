@@ -44,7 +44,7 @@ jobs:
       - name: Verify reviewed manifest and builder before execution
         shell: bash
         run: |
-          echo "7770da452586885fcb6994cf567735a3496a543bdb99f4462cc899890996c02a  deploy-allowlist.json" | sha256sum --check --strict
+          echo "4ac7d0dfff5c0b9573d1e128e310bd507423c28fc902081541674f6cec8d6f3c  deploy-allowlist.json" | sha256sum --check --strict
           echo "319e2d60106b422d52e63f7909d079c27233ae4bb119c85076a4b3ed87e352f2  scripts/build-public-release.py" | sha256sum --check --strict
       - name: Build reviewed allowlist
         shell: bash
@@ -57,10 +57,10 @@ jobs:
           import hashlib,json,sys
           R=Path.cwd(); D=Path(sys.argv[1]).resolve()
           sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-          assert sha(R/'deploy-allowlist.json')=="7770da452586885fcb6994cf567735a3496a543bdb99f4462cc899890996c02a", 'Unapproved manifest'
+          assert sha(R/'deploy-allowlist.json')=="4ac7d0dfff5c0b9573d1e128e310bd507423c28fc902081541674f6cec8d6f3c", 'Unapproved manifest'
           assert sha(R/'scripts/build-public-release.py')=="319e2d60106b422d52e63f7909d079c27233ae4bb119c85076a4b3ed87e352f2", 'Unapproved builder'
           m=json.loads((R/'deploy-allowlist.json').read_text())['files']
-          assert len(m)==357 and sum(v['bytes']for v in m.values())==24356785
+          assert len(m)==2036 and sum(v['bytes']for v in m.values())==39374991
           paths={str(p.relative_to(D))for p in D.rglob('*')if p.is_file()}
           assert paths==set(m)|{'.nojekyll'}, 'Unexpected/missing artifact file'
           assert not any(p.is_symlink()for p in D.rglob('*')), 'Artifact symlink'
@@ -69,10 +69,12 @@ jobs:
            p=D/name
            assert not name.startswith('/')and '..'not in Path(name).parts
            assert p.stat().st_size==v['bytes'] and sha(p)==v['sha256'], name
-           assert p.suffix in {'.html','.js','.css','.webp'}, name
+           assert p.suffix in {'.html','.js','.css','.webp','.json','.mp3'}, name
+           if p.suffix=='.mp3': assert name.startswith('audio/en-US/')
            assert not set(Path(name).parts)&{'private-prototypes','tests','docs','source-images','.git'}, name
+          assert sum(k.endswith('.mp3') for k in m)==1563
           assert 'index.html'in m and 'my-room/index.html'in m
-          print(json.dumps({'verifiedFiles':len(paths),'bytes':sum(v['bytes']for v in m.values()),'manifestSha256':'7770da452586885fcb6994cf567735a3496a543bdb99f4462cc899890996c02a'}))
+          print(json.dumps({'verifiedFiles':len(paths),'bytes':sum(v['bytes']for v in m.values()),'manifestSha256':'4ac7d0dfff5c0b9573d1e128e310bd507423c28fc902081541674f6cec8d6f3c'}))
           PY
       - name: Archive and verify all approved files including Pages control file
         shell: bash
@@ -89,11 +91,11 @@ jobs:
            assert not any(m.issym() or m.islnk() for m in members)
            files=[m for m in members if m.isfile()]
            name=lambda m:m.name[2:] if m.name.startswith('./') else m.name
-           assert len(files)==358 and {name(m) for m in files}==set(expected)
+           assert len(files)==2037 and {name(m) for m in files}==set(expected)
            for member in files:
             data=t.extractfile(member).read(); v=expected[name(member)]
             assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'], member.name
-          print('Verified Pages tar: 358 files, 24356785 bytes; all SHA256 match')
+          print('Verified Pages tar: 2037 files, 39374991 bytes; all SHA256 match')
           PYCODE
       - name: Upload only verified Pages archive
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

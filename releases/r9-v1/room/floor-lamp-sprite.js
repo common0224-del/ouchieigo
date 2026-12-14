@@ -1,0 +1,8 @@
+import {gridToScreen} from './coordinates.js';
+import {LAMP_LAYOUT,LAMP_URL} from './floor-lamp-assets/asset-config.js';
+export const LAMP_THUMBNAIL_URL=LAMP_URL;
+const sprites=new Map(),statuses=new Map();let loading=null;
+export const lampSpriteFor=rotation=>sprites.get(0)??null;
+export const lampSpriteStatus=()=>[0].every(a=>statuses.get(a)==='ready')?'ready':[...statuses.values()].includes('failed')?'failed':'loading';
+export function lampDrawRect(metrics,item,image){const layout=LAMP_LAYOUT,p=gridToScreen(metrics,item.x+.5,item.y+.5),scale=metrics.halfW/layout.sourceHalfW;return{x:p.x-layout.anchor[0]*scale,y:p.y-layout.anchor[1]*scale,width:image.width*scale,height:image.height*scale};}
+export function loadLampSprite(onChange=()=>{}){if(loading)return loading;if(typeof Image==='undefined')return Promise.resolve(false);loading=Promise.all(Object.entries({0:LAMP_URL}).map(([angle,url])=>new Promise(resolve=>{const key=Number(angle);statuses.set(key,'loading');const image=new Image();image.onload=()=>{try{const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);const rgba=ctx.getImageData(0,0,image.width,image.height).data,alpha=new Uint8Array(image.width*image.height);for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];sprites.set(key,{image,alpha,width:image.width,height:image.height});statuses.set(key,'ready');resolve(true);}catch{statuses.set(key,'failed');resolve(false);}onChange();};image.onerror=()=>{statuses.set(key,'failed');resolve(false);onChange();};image.src=url.href;}))).then(r=>r.every(Boolean));return loading;}

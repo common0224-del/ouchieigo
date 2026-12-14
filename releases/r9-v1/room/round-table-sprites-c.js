@@ -6,7 +6,7 @@ export const ROUND_TABLE_A_URL=new URL('./furniture-candidates/new-items/round-t
 export const ROUND_TABLE_A_FILES=Object.freeze(Object.fromEntries([0,90,180,270].map(angle=>[angle,ROUND_TABLE_A_URL])));
 // These are the drawing metrics and the (2,3) footprint anchor of the approved source canvas.
 export const ROUND_TABLE_SOURCE=Object.freeze({width:1000,height:1024,halfW:250,anchorX:500,anchorY:487.5});
-export const ROUND_TABLE_CURRENT_URL=TABLE_ART_VERSION==='repair-v1'?TABLE_ADOPTED_URL:ROUND_TABLE_A_URL;
+export const ROUND_TABLE_CURRENT_URL=['repair-v1','redesign-v1'].includes(TABLE_ART_VERSION)?TABLE_ADOPTED_URL:ROUND_TABLE_A_URL;
 const imageLayouts=new WeakMap();
 let sprite=null,loading=null,status='idle';
 export const roundTableSpriteFor=angle=>Object.hasOwn(ROUND_TABLE_A_FILES,angle)?sprite:null;
@@ -30,7 +30,7 @@ export function loadRoundTableASprite(onChange=()=>{}){
   status='loading';
   loading=new Promise(resolve=>{
     const image=new Image();
-    image.onload=()=>{try{if(TABLE_ART_VERSION==='repair-v1')imageLayouts.set(image,TABLE_ADOPTED_SOURCE);sprite=makeSprite(image,()=>document.createElement('canvas'));status='ready';resolve(true)}
+    image.onload=()=>{try{if(['repair-v1','redesign-v1'].includes(TABLE_ART_VERSION))imageLayouts.set(image,TABLE_ADOPTED_SOURCE);sprite=makeSprite(image,()=>document.createElement('canvas'));status='ready';resolve(true)}
       catch{sprite=null;status='failed';resolve(false)}onChange()};
     image.onerror=()=>{sprite=null;status='failed';onChange();resolve(false)};
     image.src=ROUND_TABLE_CURRENT_URL.href;

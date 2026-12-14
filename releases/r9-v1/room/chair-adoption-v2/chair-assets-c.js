@@ -1,42 +1,14 @@
-// Approved private C chair art. Original and v1 files remain untouched.
-export const CHAIR_ART_VERSION='repair-v2';
+// Isolated Phase23-C art; existing purchase, save and geometry stay unchanged.
+export const CHAIR_ART_VERSION='redesign-v1';
 export const CHAIR_ADOPTED_LAYOUTS=Object.freeze({
   "0": {
-    "file": "chair-repaired-0.webp",
-    "width": 543,
-    "height": 724,
-    "sourceHalfW": 210,
+    "file": "chair-0.webp",
+    "width": 468,
+    "height": 512,
+    "sourceHalfW": 164.57142857142856,
     "anchor": [
-      239.47727272727275,
-      473.7875
-    ],
-    "footprint": [
-      1,
-      1
-    ]
-  },
-  "90": {
-    "file": "chair-repaired-90.webp",
-    "width": 543,
-    "height": 724,
-    "sourceHalfW": 210,
-    "anchor": [
-      272.0,
-      474.50000000000006
-    ],
-    "footprint": [
-      1,
-      1
-    ]
-  },
-  "180": {
-    "file": "chair-repaired-180.webp",
-    "width": 543,
-    "height": 724,
-    "sourceHalfW": 210,
-    "anchor": [
-      249.90909090909085,
-      433.47499999999997
+      234.0,
+      274.2857142857143
     ],
     "footprint": [
       1,
@@ -44,13 +16,41 @@ export const CHAIR_ADOPTED_LAYOUTS=Object.freeze({
     ]
   },
   "270": {
-    "file": "chair-repaired-270.webp",
-    "width": 543,
-    "height": 724,
-    "sourceHalfW": 210,
+    "file": "chair-270.webp",
+    "width": 468,
+    "height": 512,
+    "sourceHalfW": 164.57142857142856,
     "anchor": [
-      268.090909090909,
-      430.54999999999995
+      234.0,
+      274.2857142857143
+    ],
+    "footprint": [
+      1,
+      1
+    ]
+  },
+  "90": {
+    "file": "chair-90.webp",
+    "width": 468,
+    "height": 512,
+    "sourceHalfW": 164.57142857142856,
+    "anchor": [
+      234.0,
+      274.2857142857143
+    ],
+    "footprint": [
+      1,
+      1
+    ]
+  },
+  "180": {
+    "file": "chair-180.webp",
+    "width": 468,
+    "height": 512,
+    "sourceHalfW": 164.57142857142856,
+    "anchor": [
+      234.0,
+      274.2857142857143
     ],
     "footprint": [
       1,
@@ -58,4 +58,4 @@ export const CHAIR_ADOPTED_LAYOUTS=Object.freeze({
     ]
   }
 });
-export const CHAIR_ADOPTED_FILES=Object.freeze(Object.fromEntries(Object.entries(CHAIR_ADOPTED_LAYOUTS).map(([a,v])=>[a,new URL('../chair-design-repair-v2/'+v.file,import.meta.url)])));
+export const CHAIR_ADOPTED_FILES=Object.freeze(Object.fromEntries(Object.entries(CHAIR_ADOPTED_LAYOUTS).map(([a,v])=>[a,new URL('../chair-redesign-assets/'+v.file,import.meta.url)])));

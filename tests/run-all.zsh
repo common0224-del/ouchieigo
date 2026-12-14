@@ -4,7 +4,7 @@ set -u
 project_dir="${0:A:h:h}"
 cd "$project_dir"
 
-runtime_root="/Users/y.komon/.cache/codex-runtimes/codex-primary-runtime/dependencies/node"
+runtime_root="${HOME}/.cache/codex-runtimes/codex-primary-runtime/dependencies/node"
 node_bin="$runtime_root/bin/node"
 node_modules="$runtime_root/node_modules"
 chrome_path="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"

@@ -1,0 +1,232 @@
+{
+  "layouts": {
+    "0": {
+      "file": "bookshelf-0.webp",
+      "width": 345,
+      "height": 512,
+      "sourceHalfW": 134.73684210526315,
+      "anchor": [
+        168.44839638157896,
+        315.9578947368421
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "270": {
+      "file": "bookshelf-270.webp",
+      "width": 345,
+      "height": 512,
+      "sourceHalfW": 134.73684210526315,
+      "anchor": [
+        176.55160361842104,
+        315.9578947368421
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "180": {
+      "file": "bookshelf-180.webp",
+      "width": 345,
+      "height": 512,
+      "sourceHalfW": 134.73684210526315,
+      "anchor": [
+        168.44839638157896,
+        315.9578947368421
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "90": {
+      "file": "bookshelf-90.webp",
+      "width": 345,
+      "height": 512,
+      "sourceHalfW": 134.73684210526315,
+      "anchor": [
+        176.55160361842104,
+        315.9578947368421
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    }
+  },
+  "processing": [
+    {
+      "view": "front",
+      "cell": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "topSourceSlopes": [
+        -0.550828331332533,
+        0.5700656352555087
+      ],
+      "affine": [
+        [
+          1.0,
+          0.0,
+          -75.5
+        ],
+        [
+          -0.009769733431153829,
+          1.0157071354978833,
+          34.52167140364122
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rawFeet": [
+        [
+          214,
+          525
+        ],
+        [
+          365,
+          600
+        ],
+        [
+          437,
+          561
+        ]
+      ],
+      "pixelsWithNoiseRemoved": 4305,
+      "outlinePixels": 9419,
+      "structurePixels": 2115,
+      "acceptedStructuralProfilePoints": 347,
+      "alphaUnchangedByColourAndLineFinishing": true,
+      "sourceColourChangedPixels": 11509,
+      "bodyWorldSizeReference": "same sourceU120 for all views; compare prior330/135 width and648/135 height",
+      "blueBook": "already blue on front, spine, back cover; ivory paper preserved without recolour"
+    },
+    {
+      "view": "back",
+      "cell": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "topSourceSlopes": [
+        -0.5868427370948386,
+        0.5699484294421003
+      ],
+      "affine": [
+        [
+          1.0,
+          0.0,
+          -71.5
+        ],
+        [
+          0.008434074318413204,
+          0.9984516076983012,
+          49.183239777424205
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "rawFeet": [
+        [
+          214,
+          509
+        ],
+        [
+          361,
+          587
+        ],
+        [
+          429,
+          550
+        ]
+      ],
+      "pixelsWithNoiseRemoved": 4113,
+      "outlinePixels": 9615,
+      "structurePixels": 579,
+      "acceptedStructuralProfilePoints": 86,
+      "alphaUnchangedByColourAndLineFinishing": true,
+      "sourceColourChangedPixels": 10187,
+      "bodyWorldSizeReference": "same sourceU120 for all views; compare prior330/135 width and648/135 height",
+      "blueBook": "already blue on front, spine, back cover; ivory paper preserved without recolour"
+    }
+  ],
+  "previousLayouts": {
+    "0": {
+      "file": "bookshelf-0.webp",
+      "width": 345,
+      "height": 512,
+      "sourceHalfW": 80.84210526315789,
+      "anchor": [
+        128.02734375,
+        323.36842105263156
+      ],
+      "footprint": [
+        2,
+        1
+      ]
+    },
+    "270": {
+      "file": "bookshelf-270.webp",
+      "width": 345,
+      "height": 512,
+      "sourceHalfW": 80.84210526315789,
+      "anchor": [
+        216.97265625,
+        323.36842105263156
+      ],
+      "footprint": [
+        1,
+        2
+      ]
+    },
+    "180": {
+      "file": "bookshelf-180.webp",
+      "width": 345,
+      "height": 512,
+      "sourceHalfW": 80.84210526315789,
+      "anchor": [
+        128.02734375,
+        323.36842105263156
+      ],
+      "footprint": [
+        2,
+        1
+      ]
+    },
+    "90": {
+      "file": "bookshelf-90.webp",
+      "width": 345,
+      "height": 512,
+      "sourceHalfW": 80.84210526315789,
+      "anchor": [
+        216.97265625,
+        323.36842105263156
+      ],
+      "footprint": [
+        1,
+        2
+      ]
+    }
+  },
+  "sizeCandidate": {
+    "scale": 0.6,
+    "logicalFootprint": [
+      1,
+      1
+    ],
+    "logicalHeight": 2
+  }
+}

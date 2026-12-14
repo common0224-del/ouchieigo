@@ -4,7 +4,7 @@ import {BED_ART_VERSION,BED_V2_FILES,BED_V2_DISPLAY,bedSpriteFor,bedV2DrawRect,b
 // C-preview artwork only. Footprints and saved furniture data stay in furniture.js.
 // A model can later supply another set of files without changing placement data.
 export const FURNITURE_V2_MODELS=Object.freeze({
-  bed:Object.freeze({modelId:BED_ART_VERSION==='repair-v1'?'wood-bed-repair-v1':'baseline-v2',files:BED_V2_FILES}),
+  bed:Object.freeze({modelId:BED_ART_VERSION==='redesign-v3'?'bed-redesign-v3':BED_ART_VERSION==='repair-v1'?'wood-bed-repair-v1':'baseline-v2',files:BED_V2_FILES}),
   ...Object.fromEntries(['desk','chair','bookshelf'].map(typeId=>[typeId,Object.freeze({
     modelId:'baseline-v2',files:Object.freeze(Object.fromEntries([0,90,180,270].map(angle=>
       [angle,new URL(`./furniture-candidates/${typeId}/${typeId}-direction-${angle}-v2.webp`,import.meta.url)]))),

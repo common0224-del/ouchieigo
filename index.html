@@ -137,10 +137,6 @@
     .breakfast-target rect, .living-target rect { fill:#fff7a8; fill-opacity:.48; stroke:#e5a500; stroke-width:9; stroke-dasharray:24 16; rx:28; }
     .breakfast-target circle, .living-target circle { fill:#fff; stroke:#e5a500; stroke-width:6; }
     .breakfast-target text, .living-target text { font-size:32px; font-weight:800; fill:#8e6500; text-anchor:middle; dominant-baseline:middle; }
-    .debug-zones .target, .debug-zones .breakfast-target, .debug-zones .living-target { opacity:1; }
-    .debug-zones .target rect, .debug-zones .breakfast-target rect, .debug-zones .living-target rect { fill:#40d7ff; fill-opacity:.16; stroke:#00b9ed; stroke-width:7; stroke-dasharray:18 10; }
-    .drop-debug-point { pointer-events:none; fill:#f52238; stroke:#fff; stroke-width:8; filter:drop-shadow(0 2px 3px #2b172caa); }
-    .drop-debug-point.correct { fill:#24a964; }
     .breakfast-item, .living-item { position:absolute; z-index:5; width:48px; height:54px; display:grid; place-items:center; overflow:visible; border:0; border-radius:48%; background:transparent; box-shadow:none; cursor:grab; touch-action:none; transform:translateX(-50%); -webkit-tap-highlight-color:transparent; }
     .breakfast-item::before { content:""; position:absolute; inset:0; background:url('breakfast-items-v2.png.webp') var(--item-sprite) / 300% 200% no-repeat; pointer-events:none; }
     .breakfast-item.extra::before { display:none; }
@@ -341,7 +337,6 @@
     #bath-time-scene [data-bath-time-item="rubber-duck"] { --bath-icon-scale:1.28; }
     #bath-time-scene [data-bath-time-item="washbowl"] { --bath-icon-scale:1.95; }
     #bath-time-scene [data-bath-time-item="shower"] { --bath-icon-scale:1.45; }
-    .bath-time-debug-name { display:none; } .debug-zones .bath-time-debug-name { display:block; fill:#134c67; font-size:24px; font-weight:900; paint-order:stroke fill; stroke:#fff; stroke-width:4px; }
     .toast, .breakfast-toast, .living-toast { position:absolute; z-index:30; left:50%; top:42%; display:flex; align-items:center; justify-content:center; gap:8px; transform:translate(-50%,-50%) scale(.9); width:75%; min-height:64px; padding:9px 13px; border:3px solid #fff; border-radius:18px; text-align:center; font-weight:900; color:#fff; background:#2f8e6a; box-shadow:0 4px 0 #1f6e51; opacity:0; pointer-events:none; transition:.18s; }
     .toast::before, .breakfast-toast::before, .living-toast::before { content:""; flex:0 0 46px; width:46px; height:46px; background:url('cat-mascot-v2-small.png.webp') 50% 38% / 118% auto no-repeat; }
     .toast.wrong, .breakfast-toast.wrong, .living-toast.wrong { background:#e36f78; box-shadow:0 4px 0 #b84c58; }
@@ -365,17 +360,6 @@
     .finish h2 { margin:9px 0 7px; font-size:29px; color:#e8753f; } .finish p { margin:0 0 19px; color:#596979; line-height:1.4; }
     @keyframes appear { from { opacity:0; } to { opacity:1; } } @keyframes pop { to { transform:scale(1.12) rotate(3deg); } } @keyframes targetHint { 0%,100% { opacity:1; } 50% { opacity:.42; } }
     .small { display:block; padding:7px 14px calc(8px + env(safe-area-inset-bottom)); font-size:12px; text-align:center; color:#6b7580; }
-    .speech-debug { position:fixed; z-index:1000; right:0; bottom:0; left:0; display:flex; flex-direction:column; max-height:40svh; padding:8px; background:#000c; color:#fff; font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; pointer-events:none; }
-    .speech-debug-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; font-weight:800; }
-    .speech-debug-actions { display:flex; gap:6px; } .speech-debug button { border:1px solid #fff7; border-radius:5px; padding:3px 6px; background:#fff2; color:#fff; font:inherit; cursor:pointer; pointer-events:auto; }
-    .speech-debug-log { overflow:auto; white-space:pre-wrap; word-break:break-word; }
-    .speech-debug.shopping-active { height:86px; max-height:86px; overflow:hidden; padding:4px 8px; }
-    .speech-debug.shopping-active > :first-child { margin-bottom:2px; }
-    .speech-debug:not(.shopping-active) .shopping-drag-copy, .speech-debug.shopping-active .speech-debug-actions button:not(.shopping-drag-copy) { display:none; }
-    .shopping-drag-debug { display:none; min-height:0; }
-    .speech-debug.shopping-active .shopping-drag-debug { display:block; }
-    .shopping-drag-debug-summary { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .shopping-drag-debug-last { max-height:35px; overflow:auto; white-space:pre-wrap; word-break:break-word; }
     @media (max-height:700px) {
       .home-hero { min-height:100px; height:100px; padding:12px 23px; }
       #home-screen .home-hero h2 { font-size:24px; }
@@ -466,11 +450,29 @@
     #think-screen #think-restart { min-height:48px; }
     @media (max-height:700px) { #think-screen .thought { min-height:0; padding-top:12px; } #think-screen .visuals, #think-screen .slots { width:min(100%, calc(40svh + 12px)); margin-inline:auto; } #think-screen .playfield { min-height:215px; } #think-screen .think-home, #think-screen .card { min-height:54px; } }
   </style>
-<link rel="stylesheet" href="./releases/r9-v1/room/coin-reward-ui-v1/reward-ui.css"><link rel="stylesheet" href="./releases/r9-v1/runtime/integration.css"></head>
+<link rel="stylesheet" href="./releases/r9-v1/room/coin-reward-ui-v1/reward-ui.css"><link rel="stylesheet" href="./releases/r9-v1/runtime/integration.css"><style>
+/* Keep both banks reachable on short landscape screens. */
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 568px) {
+  #think-screen {width:min(100%,900px)}
+  #think-screen .think-body {padding-inline: max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))}
+  #think-screen .playfield {position:absolute;inset:5px max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));min-height:0}
+  #think-screen .bank {width:27%;gap:5px;bottom:4%}
+  #think-screen .think-home,#think-screen .bank .card {min-height:48px}
+  #think-screen .bank .card {font-size:clamp(13px,2vw,17px);padding:2px}
+  #think-screen .thought,#think-screen .feedback-space {width:44%;margin-inline:auto}
+  #think-screen .thought {padding:4px 6px 5px}
+  #think-screen .visuals,#think-screen .slots {width:min(100%,max(150px,calc(100dvh - 225px)))}
+  #think-screen .slots {margin-top:4px}
+  #think-screen .slot {height:52px}
+  #think-screen .boy-area {height:clamp(0px,calc(50dvh - 153px),76px);top:auto}
+  #think-screen .toast {top:75%;pointer-events:none}
+}
+</style>
+</head>
 <body>
   <main class="home" id="home-screen" aria-label="オウチエイゴ ホーム">
     <header class="screen-header home-top"><div class="brand"><span class="brand-title" aria-label="オウチエイゴ"><b>オ</b><b>ウ</b><b>チ</b><b>エ</b><b>イ</b><b>ゴ</b></span></div><span class="profile-dot" aria-label="ねこのマスコット"><img src="cat-mascot-v2-small.png.webp" alt=""></span></header>
-    <section class="home-hero"><img class="home-mascot" src="cat-mascot-v2-small.png.webp" alt="星のそばにいる黒白猫のマスコット"><h2>なにして あそぶ？</h2></section>
+    <section class="home-hero"><img class="home-mascot" src="cat-mascot-v2-small.png.webp" alt="星のそばにいる黒白猫のマスコット"><h2>なにして あそぶ？<a style="display:block;font-size:13px;color:#805531;margin-top:4px" href="beta.html">Beta v0.1</a></h2></section>
     <section class="home-content" aria-label="ゲームをえらぶ">
       <div class="game-select">
         <button class="game-card mode-word" id="open-word" type="button"><span class="mode-icon home-art-icon" aria-hidden="true"><img src="home-icon-word-match-cat-v2a.png.webp" alt=""></span><span class="mode-copy"><strong>Word Match</strong><small>ことばを みつけよう</small></span><span class="mode-arrow">▶</span></button>
@@ -593,7 +595,7 @@
       <button class="living-item bath-time-item" data-bath-time-item="rubber-duck" data-label="Rubber duck" data-jp="アヒルのおもちゃ" aria-label="Rubber duck" type="button"><img class="breakfast-item-art" src="bath-time-item-rubber-duck-v1.webp" alt="" draggable="false"></button>
       <button class="living-item bath-time-item" data-bath-time-item="washbowl" data-label="Washbowl" data-jp="せんめんき" aria-label="Washbowl" type="button"><img class="breakfast-item-art" src="bath-time-item-washbowl-v1.webp" alt="" draggable="false"></button>
       <button class="living-item bath-time-item" data-bath-time-item="shower" data-label="Shower" data-jp="シャワー" aria-label="Shower" type="button"><img class="breakfast-item-art" src="bath-time-item-shower-v1.webp" alt="" draggable="false"></button>
-      <div id="bath-time-label-layer"><span class="living-place-label" id="bath-time-label-boy" data-jp="おとこのこ">Boy</span><span class="living-place-label" id="bath-time-label-dad" data-jp="パパ">Dad</span><span class="living-place-label" id="bath-time-label-bathtub" data-jp="バスタブ">Bathtub</span><span class="living-place-label" id="bath-time-label-shelf" data-jp="たな">Shelf</span><span class="living-place-label" id="bath-time-label-hook" data-jp="フック">Hook</span><span class="living-place-label" id="bath-time-label-washing" data-jp="あらいば">Washing area</span></div>
+      <div id="bath-time-label-layer"><span class="living-place-label" id="bath-time-label-boy" data-jp="おとこのこ">Boy</span><span class="living-place-label" id="bath-time-label-dad" data-jp="パパ">Dad</span><span class="living-place-label" id="bath-time-label-bathtub" data-jp="バスタブ">Bathtub</span><span class="living-place-label" id="bath-time-label-shelf" data-jp="たな">Shelf</span><span class="living-place-label" id="bath-time-label-hook" data-jp="フック">Hook</span><span class="living-place-label" id="bath-time-label-washing" data-jp="あらいば">Bathroom floor</span></div>
       <div class="living-instruction-caption" aria-live="polite"><span class="english" id="bath-time-caption-english"></span><span class="kana-text" id="bath-time-caption-kana"></span></div><div class="living-toast" id="bath-time-toast" aria-live="assertive"></div><div class="breakfast-finish" id="bath-time-finish" aria-live="assertive"><div class="finish-card"><img class="popup-cat" src="cat-mascot-v2-small.png.webp" alt="よろこんでいる白黒ねこ"><div class="stars">⭐ 🌟 ⭐</div><h2>クリア！</h2><button class="round" id="bath-time-play-again" type="button">もういちど</button></div></div>
     </section>
   </main>

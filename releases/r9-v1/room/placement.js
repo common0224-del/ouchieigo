@@ -1,4 +1,4 @@
-import {dimensions} from './furniture.js';
+import {dimensions,FURNITURE_TYPES} from './furniture.js';
 
 export function occupiedCells(instance) {
   if(!instance.placed || !Number.isInteger(instance.x) || !Number.isInteger(instance.y)) return [];
@@ -30,6 +30,7 @@ export function moveDraft(state,draft,x,y) {
 }
 
 export function rotateDraft(state,draft) {
+  if(FURNITURE_TYPES[draft.proposal.typeId]?.rotatable===false)return draft;
   const proposal={...draft.proposal,rotation:(draft.proposal.rotation+90)%360};
   return {...draft,proposal,valid:proposal.placed&&canPlace(state,proposal)};
 }

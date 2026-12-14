@@ -4,7 +4,7 @@ import {wallClockAssetURLs} from './wall-clock-adoption-v2/asset-config.js';
 const selectedClockAssets=wallClockAssetURLs();
 export const WALL_CLOCK_LEFT_A_URL=selectedClockAssets.left;
 export const WALL_CLOCK_RIGHT_A_URL=selectedClockAssets.right;
-export const WALL_CLOCK_SOURCE=Object.freeze({width:780,height:700,halfW:460,centerX:390,centerY:365});
+export const WALL_CLOCK_SOURCE=Object.freeze({width:512,height:512,halfW:300,centerX:256,centerY:256});
 const images={left:null,right:null},masks={left:null,right:null},statuses={left:'idle',right:'idle'};
 let loading=null;
 export const wallClockSprite=wall=>images[wall]??null;

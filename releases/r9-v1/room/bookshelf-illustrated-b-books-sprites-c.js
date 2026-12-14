@@ -5,7 +5,7 @@ export {BOOKSHELF_ART_VERSION} from './bookshelf-adoption-v1/bookshelf-assets-c.
 // renderer available as a per-direction fallback.
 export const BOOKSHELF_ILLUSTRATED_B_BOOKS_FILES=Object.freeze(Object.fromEntries([0,90,180,270].map(angle=>
   [angle,new URL(`./furniture-candidates/bookshelf/bookshelf-direction-${angle}-v9-illustrated-b-complete-three-shelves-candidate.webp`,import.meta.url)])));
-export const BOOKSHELF_CURRENT_FILES=BOOKSHELF_ART_VERSION==='repair-v1'?BOOKSHELF_ADOPTED_FILES:BOOKSHELF_ILLUSTRATED_B_BOOKS_FILES;
+export const BOOKSHELF_CURRENT_FILES=['repair-v1','redesign-v1'].includes(BOOKSHELF_ART_VERSION)?BOOKSHELF_ADOPTED_FILES:BOOKSHELF_ILLUSTRATED_B_BOOKS_FILES;
 const sprites=new Map();
 let loading=null,status='idle';
 export const bookshelfIllustratedBBooksSpriteFor=angle=>sprites.get(angle)||null;
@@ -29,7 +29,7 @@ export function loadBookshelfIllustratedBBooksSprites(onChange=()=>{}){
   loading=Promise.all(Object.entries(BOOKSHELF_CURRENT_FILES).map(([angle,url])=>new Promise(resolve=>{
     const image=new Image();
     image.onload=()=>{try{const sprite=makeSprite(image,()=>document.createElement('canvas'));
-      if(BOOKSHELF_ART_VERSION==='repair-v1')registerBookshelfImageLayout(image,BOOKSHELF_ADOPTED_LAYOUTS[angle]);
+      if(['repair-v1','redesign-v1'].includes(BOOKSHELF_ART_VERSION))registerBookshelfImageLayout(image,BOOKSHELF_ADOPTED_LAYOUTS[angle]);
       sprites.set(Number(angle),sprite);resolve(true)}
       catch{sprites.delete(Number(angle));resolve(false)}onChange()};
     image.onerror=()=>{sprites.delete(Number(angle));onChange();resolve(false)};

@@ -1,10 +1,10 @@
 import{makeRewardEventId}from'./../room/coin-system-core-v1/core.js';
 export function clearRewardAmount(game,bonusCount,hintUsed){
  if(!['word-match','action-match','listen-and-do','think-and-say'].includes(game)||!Number.isSafeInteger(bonusCount)||bonusCount<0||typeof hintUsed!=='boolean'||game!=='word-match'&&bonusCount!==0)throw Error('INVALID_OUTCOME');
- return hintUsed?0:1;
+ return hintUsed?0:game==='listen-and-do'?3:1;
 }
 export function createRewardBridge({coreReady,outboxReady,onChange=()=>{},onComboSaved=()=>{},uuid=()=>crypto.randomUUID()}){
- const active=new Map(),inflight=new Map(),memory=new Map(),failures=new Map(),metadataTasks=new Map();let readyCore,readyBox,boxFailure;coreReady.then(c=>{readyCore=c;},()=>{});outboxReady.then(b=>{readyBox=b;},e=>{boxFailure=e;});let latest=null;const state={current:null,error:null,logs:[],sessions:[]};
+ const active=new Map(),inflight=new Map(),memory=new Map(),failures=new Map(),metadataTasks=new Map(),sessionPending=new Map(),sessionTasks=new Map();let readyCore,readyBox,boxFailure;coreReady.then(c=>{readyCore=c;},()=>{});outboxReady.then(b=>{readyBox=b;},e=>{boxFailure=e;});let latest=null;const state={current:null,error:null,logs:[],sessions:[]};
  const base=g=>g.startsWith('listen-and-do:')?'listen-and-do':g;
  const wordProgress=s=>base(s.game)==='word-match'?{combo:s.combo,streakId:`${s.id}:streak-${s.streak}`,milestones:structuredClone(s.roundMilestones??[])}:{};
  function emit(){state.persistence=[...memory.values()].map(r=>({eventId:r.eventId,status:r.status==='confirmed'?'confirmed':r.error?'retry-pending':'saving',durableQueue:Boolean(r.durablePending)}));onChange(structuredClone(state));}
@@ -13,13 +13,19 @@ export function createRewardBridge({coreReady,outboxReady,onChange=()=>{},onComb
  // These records describe core receipts, not an independent wallet.
  async function events(){const observed=new Map(memory);let stored=[];try{if(readyBox)stored=await readyBox.events();else if(boxFailure)throw boxFailure;}catch(e){if(!memory.size)throw e;}const rows=new Map(stored.map(e=>[e.eventId,e]));for(const[id,r]of [...observed,...memory])if(rows.get(id)?.status!=='confirmed'||r.status==='confirmed')rows.set(id,structuredClone(r));return [...rows.values()];}
  async function summarize(){try{const rows=await events();let sessions=[];try{if(readyBox)sessions=await readyBox.sessions();}catch{}const all=new Map(sessions.map(s=>[s.id,s]));for(const e of rows)if(!all.has(e.sessionId))all.set(e.sessionId,{id:e.sessionId,game:e.game,metadataUnavailable:true});state.sessions=[...all.values()].map(s=>({...s,earned:rows.filter(e=>e.sessionId===s.id&&e.status==='confirmed').reduce((n,e)=>n+e.receipt.coins,0),pending:rows.filter(e=>e.sessionId===s.id&&e.status!=='confirmed').length}));state.wallet=await(await coreReady).getWallet();emit();}catch(e){error(e);}}
- function saveSession(s){outboxReady.then(box=>box.putSession({...s,question:undefined,clearPromise:undefined})).then(summarize).catch(e=>{state.logs.push({type:'metadata-warning',code:e.code??e.message});emit();});}
+ function flushSession(id){
+  if(sessionTasks.has(id))return sessionTasks.get(id);
+  const saved=sessionPending.get(id);if(!saved)return Promise.resolve();
+  const task=(async()=>{try{await(await outboxReady).putSession(saved);if(sessionPending.get(id)===saved)sessionPending.delete(id);clearError('session:'+id);}catch(e){error(Object.assign(Error('SESSION_SAVE_PENDING'),{code:'SESSION_SAVE_PENDING',cause:e}),'session:'+id);throw e;}})();
+  sessionTasks.set(id,task);task.then(()=>{sessionTasks.delete(id);if(sessionPending.has(id))void flushSession(id).catch(()=>{});void summarize();},()=>{sessionTasks.delete(id);});return task;
+ }
+ function saveSession(s){sessionPending.set(s.id,structuredClone({...s,question:undefined,clearPromise:undefined}));void flushSession(s.id).catch(()=>{});} 
  function deliver(record){if(inflight.has(record.eventId))return inflight.get(record.eventId);if(memory.get(record.eventId)?.status!=='confirmed')memory.set(record.eventId,record);
   const p=(async()=>{let result;
    try{
     // Start the existing atomic account+ledger transaction before any outbox read/write.
     const core=readyCore??await coreReady;
-    result=await core.awardCoins(record.payload);
+    result=record.status==='confirmed'&&record.receipt?{status:'duplicate',transaction:record.receipt}:await core.awardCoins(record.payload);
    }catch(e){
     const pending={...record,status:'pending',error:e.code??e.message};memory.set(record.eventId,pending);error(e,record.eventId);
     try{await(await outboxReady).putEvent(pending);memory.set(record.eventId,{...pending,durablePending:true});emit();}catch(queueError){error(Object.assign(Error('REWARD_NOT_DURABLE'),{code:'REWARD_NOT_DURABLE',cause:queueError}),record.eventId);}
@@ -92,11 +98,10 @@ export function createRewardBridge({coreReady,outboxReady,onChange=()=>{},onComb
   },
   end(game){const s=active.get(game);if(!s||s.ended)return;s.ended=true;s.endedAt=new Date().toISOString();saveSession(s);active.delete(game);},
   endAll(){for(const g of[...active.keys()])api.end(g);},
-  async retry(){let stored=[];try{stored=await(await outboxReady).events();}catch(e){if(!memory.size){error(e);throw e;}}const records=new Map(stored.filter(e=>e.status!=='confirmed').map(e=>[e.eventId,e]));for(const[id,r]of memory)records.set(id,r);const result=await Promise.allSettled([...records.values()].map(deliver));await Promise.allSettled([...metadataTasks.values()]);await summarize();return result;},
+  async retry(){let stored=[];try{stored=await(await outboxReady).events();}catch(e){if(!memory.size){error(e);throw e;}}const records=new Map(stored.filter(e=>e.status!=='confirmed').map(e=>[e.eventId,e]));for(const[id,r]of memory)records.set(id,r);const result=await Promise.allSettled([...records.values()].map(deliver));await Promise.allSettled([...metadataTasks.values()]);await Promise.allSettled([...sessionTasks.values()]);const sessions=await Promise.allSettled([...sessionPending.keys()].map(flushSession));await summarize();return [...result,...sessions];},
   events,
   hasUnsavedRewards:()=>[...memory.values()].some(r=>r.status!=='confirmed'),
-  hasNonDurableRewards:()=>[...memory.values()].some(r=>r.status!=='confirmed'&&!r.durablePending),
-  async replayLast(){if(!latest)return;return deliver(latest);},
+  hasNonDurableRewards:()=>sessionPending.size>0||[...memory.values()].some(r=>r.status!=='confirmed'&&!r.durablePending),
   async getSessionSummary(sessionId){await summarize();return structuredClone(state.sessions.find(s=>s.id===sessionId)??null);},
   async refresh(){await summarize();},
   snapshot(){return structuredClone(state);}

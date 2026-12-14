@@ -2,7 +2,7 @@ import {gridToScreen,screenToGrid} from './coordinates.js';
 import {ROUND_RUG_RADIUS} from './floor-decoration-c.js';
 import {rugAssetURL} from './rug-adoption-v1/asset-config.js';
 export const ROUND_RUG_A_URL=rugAssetURL();
-export const ROUND_RUG_SOURCE=Object.freeze({width:1000,height:850,halfW:130,centerX:500,centerY:450.5});
+export const ROUND_RUG_SOURCE=Object.freeze({width:512,height:320,halfW:87.68124086713189,centerX:256,centerY:160});
 let image=null,loading=null,status='idle';
 export const roundRugSprite=()=>image;
 export const roundRugSpriteStatus=()=>status;

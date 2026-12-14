@@ -1,0 +1,9 @@
+import {gridToScreen} from './coordinates.js';
+export const SOFA_SOURCE=Object.freeze({width:512,height:512,halfW:162,anchorX:256,anchorY:370});
+export const SOFA_FILES=Object.freeze(Object.fromEntries([0,90,180,270].map(a=>[a,new URL('./sofa-assets/sofa-'+a+'.webp',import.meta.url)])));
+export const SOFA_THUMBNAIL_URL=new URL('./sofa-assets/sofa-thumbnail.webp',import.meta.url);
+const sprites=new Map(),statuses=new Map();let loading=null;
+export const sofaSpriteFor=rotation=>sprites.get(rotation)??null;
+export const sofaSpriteStatus=()=>[0,90,180,270].every(a=>statuses.get(a)==='ready')?'ready':[...statuses.values()].includes('failed')?'failed':'loading';
+export function sofaDrawRect(m,item,image){const center=gridToScreen(m,item.x+item.width/2,item.y+item.depth/2),scale=m.halfW/SOFA_SOURCE.halfW;return{x:center.x-SOFA_SOURCE.anchorX*scale,y:center.y-SOFA_SOURCE.anchorY*scale,width:image.width*scale,height:image.height*scale};}
+export function loadSofaSprites(onChange=()=>{}){if(loading)return loading;if(typeof Image==='undefined')return Promise.resolve(false);loading=Promise.all(Object.entries(SOFA_FILES).map(([angle,url])=>new Promise(resolve=>{statuses.set(Number(angle),'loading');const image=new Image();image.onload=()=>{try{const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);const rgba=ctx.getImageData(0,0,image.width,image.height).data,alpha=new Uint8Array(image.width*image.height);for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];sprites.set(Number(angle),{image,alpha,width:image.width,height:image.height});statuses.set(Number(angle),'ready');resolve(true);}catch{statuses.set(Number(angle),'failed');resolve(false);}onChange();};image.onerror=()=>{statuses.set(Number(angle),'failed');onChange();resolve(false);};image.src=url.href;}))).then(r=>r.every(Boolean));return loading;}

@@ -3,8 +3,8 @@ import {gridToScreen} from './coordinates.js';
 export const BOOKSHELF_V9_FILES=Object.freeze(Object.fromEntries([0,90,180,270].map(angle=>
   [angle,new URL(`./furniture-candidates/bookshelf/bookshelf-direction-${angle}-v9-candidate.webp`,import.meta.url)])));
 export const BOOKSHELF_V9_MODEL_ID='straight-wood-v9';
-const sourceOriginX=Object.freeze({0:320,90:620,180:320,270:620});
-const sourceOriginY=1130,sourceHalfW=300;
+const sourceOriginX=Object.freeze({0:470,90:470,180:470,270:470});
+const sourceOriginY=1102.5,sourceHalfW=500;
 // Adopted art may use its own projection scale; legacy v9 images retain theirs.
 const imageLayouts=new WeakMap();
 export function registerBookshelfImageLayout(image,layout){imageLayouts.set(image,layout);}

@@ -4,7 +4,7 @@ export {CHAIR_ART_VERSION} from './chair-adoption-v2/chair-assets-c.js';
 // Private C chair set. Each missing direction falls back to v4.
 export const CHAIR_ILLUSTRATED_A_FILES=Object.freeze(Object.fromEntries([0,90,180,270].map(angle=>
   [angle,new URL(`./furniture-candidates/chair/chair-direction-${angle}-design-structure-a-candidate.webp`,import.meta.url)])));
-export const CHAIR_CURRENT_FILES=CHAIR_ART_VERSION==='repair-v2'?CHAIR_ADOPTED_FILES:CHAIR_ILLUSTRATED_A_FILES;
+export const CHAIR_CURRENT_FILES=['repair-v2','redesign-v1'].includes(CHAIR_ART_VERSION)?CHAIR_ADOPTED_FILES:CHAIR_ILLUSTRATED_A_FILES;
 const sprites=new Map();
 let loading=null,status='idle';
 export const chairIllustratedASpriteFor=angle=>sprites.get(angle)||null;
@@ -24,7 +24,7 @@ export function loadChairIllustratedASprites(onChange=()=>{}){
   loading=Promise.all(Object.entries(CHAIR_CURRENT_FILES).map(([angle,url])=>new Promise(resolve=>{
     const image=new Image();
     image.onload=()=>{try{const sprite=makeSprite(image,()=>document.createElement('canvas'));
-      if(CHAIR_ART_VERSION==='repair-v2')registerChairImageLayout(image,CHAIR_ADOPTED_LAYOUTS[angle]);
+      if(['repair-v2','redesign-v1'].includes(CHAIR_ART_VERSION))registerChairImageLayout(image,CHAIR_ADOPTED_LAYOUTS[angle]);
       sprites.set(Number(angle),sprite);resolve(true)}
       catch{sprites.delete(Number(angle));resolve(false)}onChange()};
     image.onerror=()=>{sprites.delete(Number(angle));onChange();resolve(false)};

@@ -1,3 +1,4 @@
+import {BED_REDESIGN_VIEWS,BED_REDESIGN_FILES} from './bed-redesign-assets/bed-art.js';
 import {footprintPolygon,gridToScreen} from './coordinates.js';
 import {BED_ADOPTED_FILES,BED_ADOPTED_VIEWS} from './bed-adoption-v1/bed-assets-c.js';
 
@@ -14,9 +15,9 @@ export const BED_LEGACY_V2_FILES=Object.freeze({
 export const BED_LEGACY_V2_DISPLAY=Object.freeze(Object.fromEntries(
   [0,90,180,270].map(angle=>[angle,Object.freeze({widthFactor:1.055,bottomOffsetHalfH:.1})])));
 // Rollback requires only setting this selector to 'legacy-v2'; image files are retained.
-export const BED_ART_VERSION='repair-v1';
-export const BED_V2_FILES=BED_ART_VERSION==='repair-v1'?BED_ADOPTED_FILES:BED_LEGACY_V2_FILES;
-export const BED_V2_DISPLAY=BED_ART_VERSION==='repair-v1'?BED_ADOPTED_VIEWS:BED_LEGACY_V2_DISPLAY;
+export const BED_ART_VERSION='redesign-v3';
+export const BED_V2_FILES=BED_ART_VERSION==='redesign-v3'?BED_REDESIGN_FILES:BED_ART_VERSION==='redesign-v3'?BED_REDESIGN_FILES:BED_ART_VERSION==='redesign-v3'?BED_REDESIGN_FILES:BED_ART_VERSION==='repair-v1'?BED_ADOPTED_FILES:BED_LEGACY_V2_FILES;
+export const BED_V2_DISPLAY=BED_ART_VERSION==='redesign-v3'?BED_REDESIGN_VIEWS:BED_ART_VERSION==='redesign-v3'?BED_REDESIGN_VIEWS:BED_ART_VERSION==='redesign-v3'?BED_REDESIGN_VIEWS:BED_ART_VERSION==='repair-v1'?BED_ADOPTED_VIEWS:BED_LEGACY_V2_DISPLAY;
 const sprites=new Map();
 let loading=null;
 

@@ -2,7 +2,7 @@ import {catAutonomyRulesFor} from './cat-autonomy-rules-c.js';
 import {loadImportedBehaviorFrames} from './cat-behavior-import-registry-c.js';
 import {loadCatSitTailWagFrames} from './cat-sit-tail-wag-c.js';
 import {loadCatLieTailWagFrames} from './cat-lie-tail-wag-c.js';
-import {createCatAutonomy,updateCatAutonomy,disposeCatAutonomy,setCatAutonomyEditing,sampleCatAutonomy,catAutonomyImportedBehaviors} from './cat-autonomy-c.js';
+import {createCatAutonomy,updateCatAutonomy,disposeCatAutonomy,setCatAutonomyEditing,sampleCatAutonomy,catAutonomyImportedBehaviors,requestCatRoll} from './cat-autonomy-c.js';
 import {loadCatSprites,loadCatWalkFrames} from './cat-c.js';
 import {loadCatCurledSleepBreatheFrames} from './cat-curled-sleep-breathe-c.js';
 const labels={walking:'歩く',sitting:'座る',lying:'伏せる',sleeping:'眠る',yawn:'あくび','ear-scratch':'耳を掻く',stretch:'伸び',roll:'ごろん','sit-tail-wag':'座る＋しっぽゆらし','lie-tail-wag':'伏せる＋しっぽゆらし'};
@@ -17,6 +17,12 @@ export async function startCatAutonomyPreview({getState,getRug,isEditing,onSampl
   });
   const stop=()=>{disposed=true;unsubscribe();cancelAnimationFrame(raf);if(controller)disposeCatAutonomy(controller);
     document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stop);};
+  stop.requestRoll=()=>{
+    if(disposed||!controller||document.hidden||isEditing())return false;
+    const state=getState();updateCatAutonomy(controller,performance.now(),state,{editing:isEditing(),paused:false,rug:getRug()});
+    const started=requestCatRoll(controller,state);if(started)onSample(sampleCatAutonomy(controller,getRug(),state.instances));
+    return started;
+  };
   const visibility=()=>{
     cancelAnimationFrame(raf);
     if(controller)updateCatAutonomy(controller,performance.now(),getState(),{editing:isEditing(),paused:true,rug:getRug()});
