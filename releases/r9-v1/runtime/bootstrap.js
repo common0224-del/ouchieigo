@@ -63,6 +63,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
 ;
     (() => {
       const{createSpeechPlayback,selectEnglishVoice,recordedEngine:speechSynthesis,RecordedUtterance:SpeechSynthesisUtterance}=integrationSpeech;
+      const {prepare,sceneVoice,enterScene}=speechSynthesis;
       const localStorage=integrationLearningStorage;
       document.querySelectorAll('#game-screen img, #breakfast-screen img, #living-screen img, #bedroom-screen img, #entrance-screen img, #shopping-screen img, #word-screen img, #action-screen img, #think-screen img, #bath-time-screen img').forEach(img => { img.draggable=false; });
       const tasks = [
@@ -388,21 +389,84 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       window.addEventListener('resize',fitWordInfoText);
       document.fonts?.ready.then(fitWordInfoText);
       function updateWordCaption() { wordCaptionEnglish.textContent=wordCurrent ? wordNames[wordCurrent.dataset.word] : ''; wordCaptionJapanese.textContent=wordCurrent ? wordJapanese[wordCurrent.dataset.word] : ''; fitWordInfoText(); }
+      let openingWord=null, wordAdvanceTimer, wordRetryTimer;
+      function cancelOpeningWord() {
+        if(!openingWord) return;
+        cancelAnimationFrame(openingWord.frame);
+        clearTimeout(openingWord.timer);
+        openingWord=null;
+      }
+      function cancelWordRetry() {
+        clearTimeout(wordRetryTimer);
+        cancelOpeningWord();
+      }
+      function clearWordTimers() {
+        clearTimeout(wordAdvanceTimer);
+        cancelWordRetry();
+      }
+      function scheduleOpeningWord(cards) {
+        const first=wordCurrent;
+        if(!first || document.hidden) return;
+        const job=openingWord={};
+        const valid=()=>openingWord===job && !document.hidden && !wordScreen.hidden &&
+          wordCurrent===first && !first.classList.contains('matched');
+        prepare(wordNames[first.dataset.word]);
+        const images=new Set();
+        const sprites=new Set();
+        for(const card of cards) {
+          if(card!==first) prepare(wordNames[card.dataset.word]);
+          const img=card.querySelector('img');
+          if(img) images.add(img);
+          const sprite=card.querySelector('.word-sprite');
+          if(sprite) sprites.add(getComputedStyle(sprite).backgroundImage);
+        }
+        for(const css of sprites) {
+          const url=css.match(/^url\(["']?(.*?)["']?\)$/);
+          if(url) {
+            const img=new Image();
+            img.src=url[1];
+            images.add(img);
+          }
+        }
+        // Give the visible cards a paint opportunity before starting the one-second delay.
+        Promise.allSettled([...images].map(img=>img.decode())).then(()=>{
+          if(!valid()) return;
+          job.frame=requestAnimationFrame(()=>{
+            if(!valid()) return;
+            job.frame=requestAnimationFrame(()=>{
+              if(!valid()) return;
+              job.timer=setTimeout(()=>{
+                if(!valid()) return;
+                openingWord=null;
+                speakWord();
+              },1000);
+            });
+          });
+        });
+      }
+      document.addEventListener('visibilitychange',()=>{if(document.hidden) cancelWordRetry();});
+      window.addEventListener('pagehide',cancelWordRetry);
       function selectWord() { const available=[...document.querySelectorAll('.word-card:not(.matched):not(.queued)')]; wordCurrent=available.length ? choose(available) : null; coinBridge.issue("word-match",wordCurrent?.dataset.word); updateWordCaption(); }
       function playSpeech(u){
         if(document.hidden){u.onerror?.(new Event('error'));return;}
         u._audioRole=u._listenScene?({'bathroom':'father','bedroom':'father','bath-time':'father'}[u._listenScene]??'mother'):u._thinkSequential?(u.text==="Let's play!"?'mother':'boy'):!actionScreen.hidden?'father':'mother';rawPlaySpeech(u);}
-      function speakWord(repeat=false) { if(wordScreen.hidden || !wordCurrent || !true) return; const u=new SpeechSynthesisUtterance(wordNames[wordCurrent.dataset.word]), v=voice(); u.lang=v?.lang || 'en-US'; u.rate=speechRate; u.pitch=1; if(v) u.voice=v; u.onstart=()=>{ if(isCurrentUtterance(u)) wordSpeaker.setAttribute('aria-pressed','true'); }; u.onend=u.onerror=()=>{ if(isCurrentUtterance(u)) wordSpeaker.setAttribute('aria-pressed','false'); }; playSpeech(u); }
+      function speakWord(repeat=false) { if(wordScreen.hidden || !wordCurrent || !true) return; const u=new SpeechSynthesisUtterance(wordNames[wordCurrent.dataset.word]), v=voice(); u.lang=v?.lang || 'en-US'; u.rate=speechRate; u.pitch=1; if(v) u.voice=v; u.onstart=()=>{ if(!isCurrentUtterance(u))return; wordSpeaker.setAttribute('aria-pressed','true');
+        for(const card of wordBoard.querySelectorAll('.word-card:not(.matched):not(.queued)'))
+          prepare(wordNames[card.dataset.word]); }; u.onend=u.onerror=()=>{ if(isCurrentUtterance(u)) wordSpeaker.setAttribute('aria-pressed','false'); }; playSpeech(u); }
       function clearWordComboAnimation() { clearTimeout(wordComboTimer); wordComboTimer=0; wordComboCount.classList.remove('bump'); }
       function updateWordCombo() { wordComboCount.textContent=String(wordCombo); fitWordInfoText(); }
       function advanceWordCombo() { wordCombo++; updateWordCombo(); clearWordComboAnimation(); void wordComboCount.offsetWidth; wordComboCount.classList.add('bump'); wordComboTimer=setTimeout(clearWordComboAnimation,400); }
       function resetWordCombo() { wordCombo=0; updateWordCombo(); clearWordComboAnimation(); }
-      function wordWrongFeedback() { coinBridge.wrong("word-match"); resetWordCombo(); wrongSound(); setTimeout(()=>speakWord(true),500); }
+      function wordWrongFeedback() { coinBridge.wrong("word-match"); resetWordCombo(); wrongSound(); wordRetryTimer=setTimeout(()=>speakWord(true),500); }
       function chooseWordCards(cards) { const selected=[]; for(const card of cards) { if(selected.length===12) break; const word=card.dataset.word; if((word==='bread' && selected.some(entry=>entry.dataset.word==='toast')) || (word==='toast' && selected.some(entry=>entry.dataset.word==='bread'))) continue; selected.push(card); } return new Set(selected); }
-      function resetWord(shouldSpeak=true) { coinBridge.beginRound("word-match"); stopSpeech(); clearWordComboAnimation(); wordFinish.classList.remove('show'); const cards=[...document.querySelectorAll('.word-card')].sort(()=>Math.random()-.5), selected=chooseWordCards(cards); cards.forEach(card=>{ card.classList.remove('matched'); card.classList.toggle('queued',!selected.has(card)); wordBoard.append(card); }); selectWord(); if(shouldSpeak) setTimeout(()=>speakWord(),220); }
-      function finishWord() { coinBridge.roundEnd("word-match"); wordCurrent=null; updateWordCaption(); wordFinish.classList.add('show'); finishSound(); }
-      function openWord() { homeScreen.hidden=true; matchModeScreen.hidden=false; unlockAudio(); sceneSelectSound(); }
-      function openItemMatch() { cancelActionLoading(); coinBridge.start("word-match"); matchModeScreen.hidden=true; wordScreen.hidden=false; unlockAudio(); sceneSelectSound(); resetWord(); }
+      function resetWord(shouldSpeak=true) { clearWordTimers(); coinBridge.beginRound("word-match"); stopSpeech(); clearWordComboAnimation(); wordFinish.classList.remove('show'); const cards=[...document.querySelectorAll('.word-card')].sort(()=>Math.random()-.5), selected=chooseWordCards(cards); cards.forEach(card=>{ card.classList.remove('matched'); card.classList.toggle('queued',!selected.has(card)); wordBoard.append(card); }); selectWord(); if(shouldSpeak)scheduleOpeningWord(selected);
+         }
+      function finishWord() { clearWordTimers(); coinBridge.roundEnd("word-match"); wordCurrent=null; updateWordCaption(); wordFinish.classList.add('show'); finishSound(); }
+      function openWord() {
+        enterScene('match');
+        for(const text of Object.values(actionPhrases))prepare(text,'father');
+         homeScreen.hidden=true; matchModeScreen.hidden=false; unlockAudio(); sceneSelectSound(); }
+      function openItemMatch() { enterScene('words'); cancelActionLoading(); coinBridge.start("word-match"); matchModeScreen.hidden=true; wordScreen.hidden=false; unlockAudio(); sceneSelectSound(); resetWord(); }
       let actionCurrent='put';
       let actionAdvanceTimer=null, actionWrongTimer=null;
       const actionBoard=document.querySelector('#action-screen .action-board');
@@ -486,13 +550,15 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       }
       actionRetry.addEventListener('click',()=>{unlockAudio();void startActionRound();});
       function openActionMatch() {
+        enterScene('match');
+        for(const text of Object.values(actionPhrases))prepare(text,'father');
         if(actionOpening)return;
         // Unlock audio in the original trusted gesture, never after image decoding.
         unlockAudio();void startActionRound({opening:true});
       }
-      function closeWord() { coinBridge.end("word-match"); stopSpeech(); resetHintStages(); wordScreen.hidden=true; matchModeScreen.hidden=false; }
+      function closeWord() { clearWordTimers(); coinBridge.end("word-match"); stopSpeech(); resetHintStages(); wordScreen.hidden=true; matchModeScreen.hidden=false; }
       function closeActionMatch() { cancelActionLoading(); coinBridge.end("action-match"); clearActionTimers(); stopSpeech(); resetHintStages(); actionScreen.hidden=true; matchModeScreen.hidden=false; }
-      function closeMatchMode() { cancelActionLoading(); resetWordCombo(); matchModeScreen.hidden=true; homeScreen.hidden=false; }
+      function closeMatchMode() { enterScene('home');prepare("Let's play!"); cancelActionLoading(); resetWordCombo(); matchModeScreen.hidden=true; homeScreen.hidden=false; }
       function clearActionTimers() { clearTimeout(actionAdvanceTimer); clearTimeout(actionWrongTimer); actionAdvanceTimer=actionWrongTimer=null; }
       function chooseActionTypes() {
         const keys=Object.keys(actionPhrases);
@@ -521,6 +587,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
         }
         const actions=chooseActionTypes();
         const selected=actions.map(action=>shuffle(actionCards.filter(card=>card.dataset.action===action))[0]);
+        for(const action of actions)prepare(actionPhrases[action],"father");
         const visible=new Set(selected);
         for(const card of actionCards) {
           card.classList.toggle('queued',!visible.has(card));
@@ -533,7 +600,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       function resetAction() { return startActionRound({clearHint:false}); }
       function finishAction() { coinBridge.roundEnd("action-match"); actionCurrent=null; stopSpeech(); actionFinish.classList.add('show'); finishSound(); }
       function selectAction() { const choices=[...new Set([...actionBoard.querySelectorAll('.action-card:not(.queued):not(.matched)')].map(card=>card.dataset.action))]; if(!choices.length) { finishAction(); return; } actionCurrent=shuffle(choices)[0]; coinBridge.issue("action-match",actionCurrent); speakAction(); }
-      document.querySelectorAll('.word-card').forEach(card=>card.addEventListener('click',()=>{ if(!wordCurrent || card.classList.contains('matched')) return; unlockAudio(); if(card===wordCurrent) { card.classList.add('matched'); advanceWordCombo(); coinBridge.correct('word-match',wordCombo); correctSound(); setTimeout(()=>{ selectWord(); if(wordCurrent) speakWord(); else finishWord(); },650); } else wordWrongFeedback(); }));
+      document.querySelectorAll('.word-card').forEach(card=>card.addEventListener('click',()=>{ if(!wordCurrent || wordCurrent.classList.contains('matched') || card.classList.contains('matched')) return; cancelWordRetry(); unlockAudio(); if(card===wordCurrent) { card.classList.add('matched'); advanceWordCombo(); coinBridge.correct('word-match',wordCombo); correctSound(); wordAdvanceTimer=setTimeout(()=>{ selectWord(); if(wordCurrent) speakWord(); else finishWord(); },650); } else wordWrongFeedback(); }));
       function speakSceneIntro(message, done, sceneName) {
         let settled=false;
         const proceed=reason=>{ if(settled) return; settled=true; clearTimeout(fallback); logSpeech('scene intro complete',{message,reason}); done?.(); };
@@ -549,7 +616,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       function wrongFeedback() { if(!current) return; handleSceneMistake('bathroom',scene,current.target,targetNames,speak); }
       function speak(repeat=false) { speakListenScene(listenScenes.bathroom,repeat); }
       function finishGame() { if(finishPanel.classList.contains('show')) return; coinBridge.roundEnd('listen-and-do:bathroom'); current=null; stopSpeech(); finishPanel.classList.add('show'); prompt.textContent='You finished every item!'; finishSound(); }
-      function next() { selectTask(); if (!current) { finishGame(); return; } setTimeout(speak, 260); }
+      function next() { selectTask(); if (!current) { finishGame(); return; } speak(); }
       function celebrate(msg, state='right', target=toast) { target.textContent=msg; target.classList.toggle('wrong',state==='wrong'); target.classList.add('show'); setTimeout(()=>{target.classList.remove('show','wrong');},1150); }
       const listenInteractionControllers={};
       function resetGame(shouldSpeak=true) { coinBridge.start("listen-and-do:bathroom"); stopSpeech(); listenInteractionControllers.bathroom?.cancelActive('reset'); clearRecentTasks('bathroom'); finishPanel.classList.remove('show'); document.querySelectorAll('.item').forEach(el=>{ el.classList.remove('done','drag'); el.style.left=''; el.style.top=''; el.dataset.listenState='tray'; }); selectTask(); listenStarted.bathroom=true; prompt.textContent='New game — listen carefully!'; if (shouldSpeak && voicesReady) setTimeout(speak, 120); }
@@ -637,7 +704,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
           phase='ready';
           return {type:'next'};
         }
-        return {current,getState,drop,settle};
+        return {current,getState,drop,settle,upcoming:()=>questions[index+1]};
       }
       function setBreakfastSlot(el, slot) { el.dataset.slot=slot; el.style.left=traySlotPosition(slot); el.style.top=''; el.dataset.listenState='tray'; }
       function prepareBreakfastItems() {
@@ -652,7 +719,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       function breakfastWrongFeedback() { if(!breakfastCurrent) return; handleSceneMistake('breakfast',breakfastScene,breakfastCurrent.target,breakfastTargetNames,speakBreakfast); }
       function breakfastCelebrate(message, state='right') { breakfastToast.textContent=message; breakfastToast.classList.toggle('wrong',state==='wrong'); breakfastToast.classList.add('show'); setTimeout(()=>{breakfastToast.classList.remove('show','wrong');},1150); }
       function finishBreakfast() { if(breakfastFinish.classList.contains('show')) return; coinBridge.roundEnd('listen-and-do:breakfast'); breakfastCurrent=null; stopSpeech(); breakfastFinish.classList.add('show'); finishSound(); }
-      function nextBreakfast() { selectBreakfastTask(); if (!breakfastCurrent) { finishBreakfast(); return; } setTimeout(()=>speakBreakfast(),260); }
+      function nextBreakfast() { selectBreakfastTask(); if (!breakfastCurrent) { finishBreakfast(); return; } speakBreakfast(); }
       function resetBreakfast(shouldSpeak=true) { coinBridge.start("listen-and-do:breakfast"); stopSpeech(); listenInteractionControllers.breakfast?.cancelActive('reset'); clearRecentTasks('breakfast'); breakfastFinish.classList.remove('show'); prepareBreakfastItems(); breakfastStarted=true; selectBreakfastTask(); listenStarted.breakfast=true; if (shouldSpeak && breakfastCurrent) speakBreakfast(); }
       function toBreakfastPoint(e) { return toSvgPoint(breakfastScene,e); }
       function insideBreakfast(p,z) { return p[0]>=z[0] && p[0]<=z[2] && p[1]>=z[1] && p[1]<=z[3]; }
@@ -666,7 +733,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       function livingWrongFeedback() { if(!livingCurrent) return; handleSceneMistake('living',livingScene,livingCurrent.target,livingTargetNames,speakLiving); }
       function livingCelebrate(message,state='right') { livingToast.textContent=message; livingToast.classList.toggle('wrong',state==='wrong'); livingToast.classList.add('show'); setTimeout(()=>livingToast.classList.remove('show','wrong'),1150); }
       function finishLiving() { if(livingFinish.classList.contains('show')) return; coinBridge.roundEnd('listen-and-do:living'); livingCurrent=null; updateLivingCaption(); stopSpeech(); livingFinish.classList.add('show'); finishSound(); }
-      function nextLiving() { selectLivingTask(); if(!livingCurrent) { finishLiving(); return; } setTimeout(()=>speakLiving(),260); }
+      function nextLiving() { selectLivingTask(); if(!livingCurrent) { finishLiving(); return; } speakLiving(); }
       function resetLiving(shouldSpeak=true) { coinBridge.start("listen-and-do:living"); stopSpeech(); listenInteractionControllers.living?.cancelActive('reset'); clearRecentTasks('living'); livingFinish.classList.remove('show'); prepareLivingItems(); selectLivingTask(); listenStarted.living=true; if(shouldSpeak && livingCurrent) speakLiving(); }
       function toLivingPoint(e) { return toSvgPoint(livingScene,e); }
       function insideLiving(point,zone) { return point[0]>=zone[0] && point[0]<=zone[2] && point[1]>=zone[1] && point[1]<=zone[3]; }
@@ -679,7 +746,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       function speakBedroom(repeat=false) { speakListenScene(listenScenes.bedroom,repeat); }
       function bedroomWrongFeedback() { if(!bedroomCurrent) return; handleSceneMistake('bedroom',bedroomScene,bedroomCurrent.target,bedroomTargetNames,speakBedroom); }
       function finishBedroom() { if(bedroomFinish.classList.contains('show')) return; coinBridge.roundEnd('listen-and-do:bedroom'); bedroomCurrent=null; updateBedroomCaption(); stopSpeech(); bedroomFinish.classList.add('show'); finishSound(); }
-      function nextBedroom() { selectBedroomTask(); if(!bedroomCurrent) { finishBedroom(); return; } setTimeout(()=>speakBedroom(),260); }
+      function nextBedroom() { selectBedroomTask(); if(!bedroomCurrent) { finishBedroom(); return; } speakBedroom(); }
       function resetBedroom(shouldSpeak=true) { coinBridge.start("listen-and-do:bedroom"); stopSpeech(); listenInteractionControllers.bedroom?.cancelActive('reset'); clearRecentTasks('bedroom'); bedroomFinish.classList.remove('show'); prepareBedroomItems(); selectBedroomTask(); listenStarted.bedroom=true; if(shouldSpeak&&bedroomCurrent)speakBedroom(); }
       function toBedroomPoint(e) { return toSvgPoint(bedroomScene,e); }
       let entranceCurrent=null, entrancePhrase='', entranceDrag=null, entranceQueue=[], entranceAdvanceTimer=null;
@@ -691,7 +758,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       function speakEntrance(repeat=false) { speakListenScene(listenScenes.entrance,repeat); }
       function entranceWrongFeedback() { if(!entranceCurrent) return; handleSceneMistake('entrance',entranceScene,entranceCurrent.target,entranceTargetNames,speakEntrance); }
       function finishEntrance() { if(entranceFinish.classList.contains('show')) return; coinBridge.roundEnd('listen-and-do:entrance'); entranceCurrent=null; updateEntranceCaption(); stopSpeech(); entranceFinish.classList.add('show'); finishSound(); }
-      function nextEntrance() { selectEntranceTask(); if(!entranceCurrent) { finishEntrance(); return; } setTimeout(()=>speakEntrance(),260); }
+      function nextEntrance() { selectEntranceTask(); if(!entranceCurrent) { finishEntrance(); return; } speakEntrance(); }
       function resetEntrance(shouldSpeak=true) { coinBridge.start("listen-and-do:entrance"); clearTimeout(entranceAdvanceTimer); entranceAdvanceTimer=null; stopSpeech(); listenInteractionControllers.entrance?.cancelActive('reset'); clearRecentTasks('entrance'); entranceFinish.classList.remove('show'); prepareEntranceItems(); selectEntranceTask(); listenStarted.entrance=true; if(shouldSpeak&&entranceCurrent)speakEntrance(); }
       function toEntrancePoint(e) { return toSvgPoint(entranceScene,e); }
       function updateBathTimeCaption() { bathTimeCaptionEnglish.textContent=bathTimePhrase; bathTimeCaptionKana.textContent=bathTimeCurrent?.activeCaption || bathTimeCurrent?.caption || ''; }
@@ -702,7 +769,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       function speakBathTime(repeat=false) { speakListenScene(listenScenes['bath-time'],repeat); }
       function bathTimeWrongFeedback() { if(!bathTimeCurrent) return; handleSceneMistake('bath-time',bathTimeScene,bathTimeCurrent.target,bathTimeTargetNames,speakBathTime); }
       function finishBathTime() { if(bathTimeFinish.classList.contains('show')) return; coinBridge.roundEnd('listen-and-do:bath-time'); bathTimeCurrent=null; updateBathTimeCaption(); stopSpeech(); bathTimeFinish.classList.add('show'); finishSound(); }
-      function nextBathTime() { bathTimeAdvanceTimer=null; selectBathTimeTask(); if(!bathTimeCurrent) { finishBathTime(); return; } setTimeout(()=>speakBathTime(),260); }
+      function nextBathTime() { bathTimeAdvanceTimer=null; selectBathTimeTask(); if(!bathTimeCurrent) { finishBathTime(); return; } speakBathTime(); }
       function resetBathTime(shouldSpeak=true) { coinBridge.start("listen-and-do:bath-time"); clearTimeout(bathTimeAdvanceTimer); bathTimeAdvanceTimer=null; stopSpeech(); listenInteractionControllers['bath-time']?.cancelActive('reset'); clearRecentTasks('bath-time'); bathTimeFinish.classList.remove('show'); prepareBathTimeItems(); selectBathTimeTask(); listenStarted['bath-time']=true; if(shouldSpeak&&bathTimeCurrent)speakBathTime(); }
       function toBathTimePoint(e) { return toSvgPoint(bathTimeScene,e); }
       const listenScenes=Object.freeze({
@@ -713,7 +780,16 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
         entrance:{name:'entrance',scene:entranceScene,tasks:entranceTaskData,zones:entranceZones,itemNames:entranceItemNames,targetNames:entranceTargetNames,itemSelector:'.entrance-item',itemDataKey:'entranceItem',caption:{english:entranceCaptionEnglish,kana:entranceCaptionKana},toast:entranceToast,finish:entranceFinish,speaker:entranceSpeaker,itemFor:item=>entranceScene.querySelector(`[data-entrance-item="${item}"]`),getCurrent:()=>entranceCurrent,setCurrent:value=>{entranceCurrent=value;},getPhrase:()=>entrancePhrase,setPhrase:value=>{entrancePhrase=value;},updateCaption:updateEntranceCaption,select:selectEntranceTask,speak:speakEntrance,finishNow:finishEntrance,onSelect:()=>{}},
         'bath-time':{name:'bath-time',scene:bathTimeScene,tasks:bathTimeTaskData,zones:bathTimeZones,itemNames:bathTimeItemNames,targetNames:bathTimeTargetNames,itemSelector:'.bath-time-item',itemDataKey:'bathTimeItem',caption:{english:bathTimeCaptionEnglish,kana:bathTimeCaptionKana},toast:bathTimeToast,finish:bathTimeFinish,speaker:bathTimeSpeaker,itemFor:item=>bathTimeScene.querySelector(`[data-bath-time-item="${item}"]`),getCurrent:()=>bathTimeCurrent,setCurrent:value=>{bathTimeCurrent=value;},getPhrase:()=>bathTimePhrase,setPhrase:value=>{bathTimePhrase=value;},updateCaption:updateBathTimeCaption,select:selectBathTimeTask,speak:speakBathTime,finishNow:finishBathTime,onSelect:()=>{}}
       });
-      function selectListenSceneTask(descriptor) { listenInteractionControllers[descriptor.name]?.endTransition(); const available=descriptor.tasks.filter(task=>{ const item=descriptor.itemFor(task.item); return item && !item.classList.contains('done') && !item.classList.contains('queued'); }); descriptor.setCurrent(chooseFreshTask(descriptor.name,available)); descriptor.setPhrase(''); coinBridge.issue('listen-and-do:'+descriptor.name,descriptor.getCurrent()?.id,descriptor.getCurrent()?{item:descriptor.getCurrent().item,target:descriptor.getCurrent().target,zone:descriptor.zones[descriptor.getCurrent().target],sceneId:descriptor.scene.id,itemDataKey:descriptor.itemDataKey}:null); descriptor.onSelect(); descriptor.updateCaption(); }
+      function selectListenSceneTask(descriptor) { listenInteractionControllers[descriptor.name]?.endTransition(); const available=descriptor.tasks.filter(task=>{ const item=descriptor.itemFor(task.item); return item && !item.classList.contains('done') && !item.classList.contains('queued'); }); descriptor.setCurrent(chooseFreshTask(descriptor.name,available)); descriptor.setPhrase('');
+        const chosen=descriptor.getCurrent();
+        if(chosen)for(const line of chosen.phrases)for(const noun of chosen.randomNouns||[null])
+          prepare(line.replaceAll('{noun}',noun?.en||''),sceneVoice(descriptor.name));
+        if(chosen){
+          const role=sceneVoice(descriptor.name);
+          prepare(descriptor.itemNames[chosen.item],role);
+          prepare(descriptor.targetNames[chosen.target],role);
+        }
+        coinBridge.issue('listen-and-do:'+descriptor.name,descriptor.getCurrent()?.id,descriptor.getCurrent()?{item:descriptor.getCurrent().item,target:descriptor.getCurrent().target,zone:descriptor.zones[descriptor.getCurrent().target],sceneId:descriptor.scene.id,itemDataKey:descriptor.itemDataKey}:null); descriptor.onSelect(); descriptor.updateCaption(); }
       function speakListenScene(descriptor,repeat=false) { if(!listenStarted[descriptor.name] || !isListenSceneVisible(descriptor)) return; const task=descriptor.getCurrent(); if(!task || !true) { if(descriptor.name==='bathroom') prompt.textContent='Sound is not available in this browser.'; return; } if(!repeat || !descriptor.getPhrase()) descriptor.setPhrase(chooseTaskPhrase(task)); descriptor.updateCaption(); const u=new SpeechSynthesisUtterance(descriptor.getPhrase()),v=voice(); u.lang=v?.lang || 'en-US'; u.rate=speechRate; u.pitch=1; u._instructionSpeech=true; u._listenScene=descriptor.name; if(v)u.voice=v; u.onstart=()=>{if(isCurrentUtterance(u)){descriptor.speaker.setAttribute('aria-pressed','true');descriptor.onStart?.();}};u.onend=u.onerror=()=>{if(isCurrentUtterance(u)){descriptor.speaker.setAttribute('aria-pressed','false');descriptor.onTerminal?.();}};playSpeech(u); }
       function bindListenSceneInteractions(config) {
         const {descriptor,itemSelector=descriptor.itemSelector,itemDataKey=descriptor.itemDataKey,getDrag,setDrag,setSlot,toPoint,dragClass,itemName,isReady=()=>true,onCorrect,onWrong,tray=false,replaceQueue}=config;
@@ -824,6 +900,20 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
             el.classList.add('done');
             el.dataset.listenState='done';
             onCorrect(el,slot);
+            // Preserve the original next draw. Warm eligible alternatives during feedback.
+            const eligible=descriptor.tasks.filter(candidate=>{
+              const node=descriptor.itemFor(candidate.item);
+              return node&&!node.classList.contains('done')&&!node.classList.contains('queued');
+            });
+            let remaining=18;
+            for(const candidate of eligible){
+              for(const variant of candidate.phrases){
+                for(const noun of candidate.randomNouns||[null]){
+                  if(remaining-- > 0)prepare(variant.replaceAll('{noun}',noun?.en||''),sceneVoice(sceneName));
+                }
+              }
+              if(remaining<=0)break;
+            }
             scheduleReconcile('after-correct');
           } else {
             recordConfusion(sceneName,task,item,targetAtPoint(point,sceneZones));
@@ -917,7 +1007,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
         u.lang=v?.lang || 'en-US'; u.rate=speechRate; u.pitch=1; u._listenScene='shopping'; if(v) u.voice=v;
         playSpeech(u);
       }
-      function scheduleShoppingSpeech(delay=240) {
+      function scheduleShoppingSpeech(delay=40) {
         clearTimeout(shoppingSpeechTimer);
         if(shoppingIntroInProgress) return;
         const session=shoppingSession,index=session?.getState().index,generation=shoppingSpeechGeneration;
@@ -926,7 +1016,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
           if(generation===shoppingSpeechGeneration && session===shoppingSession && !shoppingScreen.hidden && session.getState().index===index) speakShopping();
         },delay);
       }
-      function scheduleShoppingIntro(delay=240) {
+      function scheduleShoppingIntro(delay=0) {
         clearTimeout(shoppingSpeechTimer);
         const session=shoppingSession,generation=shoppingSpeechGeneration;
         shoppingSpeechTimer=setTimeout(()=>{
@@ -968,6 +1058,13 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       function renderShopping() {
         if(!shoppingSession) return;
         const question=shoppingSession.current(),state=shoppingSession.getState();
+        if(question){
+          prepare(question.englishInstruction);
+          const following=shoppingSession.upcoming();
+          if(following)prepare(following.englishInstruction);
+          for(const k of question.itemChoices)prepare(shoppingItemData[k].cardEnglish);
+          for(const n of question.numberChoices)prepare(shoppingNumberWords[n-1]);
+        }
         shoppingInstructionJapanese.textContent=question.japaneseInstruction;
         shoppingInstructionEnglish.textContent=question.englishInstruction;
         for(const kind of ['item','number']) {
@@ -1013,7 +1110,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
         if(!question || state.phase!=='ready') return;
         coinBridge.issue('listen-and-do:shopping',`shopping-${state.index+1}`,{item:question.itemKey,count:question.count,sceneId:'shopping-scene'});
       }
-      function resetShopping({clearHint=false,speechDelay=240}={}) {
+      function resetShopping({clearHint=false,speechDelay=0}={}) {
         cancelShoppingDrag('reset');
         clearTimeout(shoppingTransitionTimer); shoppingTransitionTimer=null;
         stopShoppingSpeech();
@@ -1133,7 +1230,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       window.addEventListener('pointercancel',event=>finishShoppingDrag(event,true),true);
       window.addEventListener('blur',()=>cancelShoppingDrag('window-blur'));
       document.addEventListener('visibilitychange',()=>{ if(document.hidden) cancelShoppingDrag('document-hidden'); });
-      function openPlaces() { homeScreen.hidden=true; placeScreen.hidden=false; }
+      function openPlaces() { enterScene('listen'); prepare('Let’s go to the bathroom.',sceneVoice("bathroom"));prepare('Let’s have breakfast!',sceneVoice("breakfast"));prepare('Let’s play in the living room!',sceneVoice("living"));prepare('Let’s get ready for bed!',sceneVoice("bedroom"));prepare('Let’s get ready to go out!',sceneVoice("entrance"));prepare("Let's take a bath!",sceneVoice("bath-time"));prepare("Let's go to the grocery store!"); homeScreen.hidden=true; placeScreen.hidden=false; }
       function backToGames() { resetHintStages(); placeScreen.hidden=true; homeScreen.hidden=false; }
       function prepareSceneImage(sceneElement) {
         if(sceneElement.dataset.imageReady) return;
@@ -1154,11 +1251,11 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       function openBedroom() { prepareSceneImage(bedroomScene); placeScreen.hidden=true; bedroomScreen.hidden=false; unlockAudio(); resetBedroom(false); sceneSelectSound(); speakSceneIntro('Let’s get ready for bed!',()=>speakBedroom(),'bedroom'); }
       function openEntrance() { prepareSceneImage(entranceScene); placeScreen.hidden=true; entranceScreen.hidden=false; unlockAudio(); resetEntrance(false); sceneSelectSound(); speakSceneIntro('Let’s get ready to go out!',()=>speakEntrance(),'entrance'); }
       function openBathTime() { prepareSceneImage(bathTimeScene); placeScreen.hidden=true; bathTimeScreen.hidden=false; unlockAudio(); resetBathTime(false); sceneSelectSound(); speakSceneIntro("Let's take a bath!",()=>speakBathTime(),'bath-time'); }
-      function openShopping() { prepareSceneImage(shoppingScene); placeScreen.hidden=true; shoppingScreen.hidden=false;  unlockAudio(); resetShopping({clearHint:true,speechDelay:450}); sceneSelectSound(); }
+      function openShopping() { prepareSceneImage(shoppingScene); placeScreen.hidden=true; shoppingScreen.hidden=false;  unlockAudio(); resetShopping({clearHint:true,speechDelay:0}); sceneSelectSound(); }
       function leaveShopping() { if(shoppingScreen.hidden) return; cancelShoppingDrag('leave-shopping'); clearTimeout(shoppingTransitionTimer); shoppingTransitionTimer=null; stopShoppingSpeech(); hideShoppingCorrectCat(); setShoppingHintStep(0); shoppingSession=null; shoppingScreen.hidden=true;  }
       function cancelListenDrags(reason) { clearTimeout(entranceAdvanceTimer); entranceAdvanceTimer=null; clearTimeout(bathTimeAdvanceTimer); bathTimeAdvanceTimer=null; for(const name of ['bathroom','breakfast','living','bedroom','entrance','bath-time']) listenInteractionControllers[name]?.cancelActive(reason); }
       function backToPlaces() { coinBridge.endAll(); stopSpeech(); leaveShopping(); cancelListenDrags('back-to-places'); resetHintStages(); gameScreen.hidden=true; breakfastScreen.hidden=true; livingScreen.hidden=true; bedroomScreen.hidden=true; entranceScreen.hidden=true; bathTimeScreen.hidden=true; placeScreen.hidden=false; }
-      function returnHome() { cancelActionLoading(); coinBridge.endAll(); if(!actionScreen.hidden) clearActionTimers(); stopSpeech(); leaveShopping(); cancelListenDrags('return-home'); resetHintStages(); thinkSay.close(); resetWordCombo(); gameScreen.hidden=true; breakfastScreen.hidden=true; livingScreen.hidden=true; bedroomScreen.hidden=true; entranceScreen.hidden=true; bathTimeScreen.hidden=true; wordScreen.hidden=true; actionScreen.hidden=true; matchModeScreen.hidden=true; placeScreen.hidden=true; homeScreen.hidden=false; }
+      function returnHome() { clearWordTimers(); cancelActionLoading(); coinBridge.endAll(); if(!actionScreen.hidden) clearActionTimers(); stopSpeech(); leaveShopping(); cancelListenDrags('return-home'); resetHintStages(); thinkSay.close(); resetWordCombo(); gameScreen.hidden=true; breakfastScreen.hidden=true; livingScreen.hidden=true; bedroomScreen.hidden=true; entranceScreen.hidden=true; bathTimeScreen.hidden=true; wordScreen.hidden=true; actionScreen.hidden=true; matchModeScreen.hidden=true; placeScreen.hidden=true; homeScreen.hidden=false; }
       document.querySelector('#open-word').addEventListener('click', openWord);
       document.querySelector('#open-listen').addEventListener('click', openPlaces);
       document.querySelector('#back-games').addEventListener('click', backToGames);
@@ -1215,7 +1312,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       document.querySelectorAll('[data-action]').forEach(card=>card.addEventListener('click',()=>{ if(actionOpening||actionBoard.inert||actionScreen.hidden||!actionCurrent||card.classList.contains('queued')||card.classList.contains('matched'))return; unlockAudio(); if(card.dataset.action===actionCurrent) { clearTimeout(actionWrongTimer); actionWrongTimer=null; card.classList.add('matched'); card.setAttribute('aria-hidden','true'); card.tabIndex=-1; coinBridge.correct('action-match'); correctSound(); clearTimeout(actionAdvanceTimer); actionAdvanceTimer=setTimeout(()=>{ actionAdvanceTimer=null; selectAction(); },600); } else { coinBridge.wrong("action-match"); wrongSound(); clearTimeout(actionWrongTimer); actionWrongTimer=setTimeout(()=>{ actionWrongTimer=null; speakAction(true); },500); } }));
       document.querySelector('#action-play-again').addEventListener('click',()=>{ unlockAudio(); void startActionRound(); });
 
-      wordSpeaker.addEventListener('click',()=>{ unlockAudio(); if(!wordCurrent) resetWord(false); speakWord(true); });
+      wordSpeaker.addEventListener('click',()=>{ cancelWordRetry(); unlockAudio(); if(!wordCurrent) resetWord(false); speakWord(true); });
       document.querySelector('#word-play-again').addEventListener('click',()=>{ resetHintStages(); unlockAudio(); resetWord(); });
       document.querySelector('#home').addEventListener('click', returnHome);
       speaker.addEventListener('click', () => { unlockAudio(); if (!current) resetGame(false); speak(); });
@@ -1432,6 +1529,9 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
     const q = gameQuestions[index];
     coinBridge.issue("think-and-say", `think-${index+1}`);
     board = chooseBoard(q);
+    const upcoming=gameQuestions[index+1];
+    if(upcoming)for(const line of [upcoming.leftAnswer,upcoming.rightAnswer,upcoming.sentence])prepare(line,'boy');
+    for(const text of [...board.left,...board.right,q.sentence])prepare(text,"boy");
     $('finish').classList.remove('show');
     $('toast').classList.remove('show'); $('jp').textContent = '';
     thinkScreen.querySelector('.joined-card')?.remove();
@@ -1645,7 +1745,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       phase = 'choosing';
     },430);
   }
-  function waitForEnglishVoice(){return Promise.resolve();}
+
   // The MP3 engine cancels silently. Release the lesson's playback state too.
   const suspendLessonAudio=()=>{
     pendingCardWord=pendingHintWord=null;
@@ -1658,7 +1758,7 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendLessonAudio();});
   window.addEventListener('pagehide',suspendLessonAudio);
-  function primeSpeechSilently(){return Promise.resolve(false);}
+  enterScene('home');prepare("Let's play!");
   function requestCardSpeech(word) {
     pendingCardWord = word; // 再生中に続けて触れたら、最後の1枚だけ残す
     continueSpeech();
@@ -1791,28 +1891,24 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
   getEnglishVoices(); // 入場前から声一覧の読み込みを促し、イントロの待ちを短くする
   
   async function openThink() {
+    enterScene('think');prepare("Let's play!");
     const currentRun = ++runToken;
     homeScreen.hidden = true;
     thinkScreen.hidden = false;
     $('finish').classList.remove('show');
     unlockAudio(); // ゲーム選択のタップ内でWeb Audioをresumeする
-    const voicesReady=waitForEnglishVoice();
-    const silentPrime=primeSpeechSilently(); // 同じタップ内で無音の発話を開始する
-    speechBusy=true; // イントロ中のカード音声は最後に触れた1枚だけ後へ送る
-    startGame(); // 声の準備やLet's play!の終了を待たず、直ちに1問目を表示する
-    const cancelledPrime=await silentPrime;
-    await voicesReady;
-    if (currentRun !== runToken || thinkScreen.hidden) return;
-    setTimeout(() => {
-      if (currentRun !== runToken || thinkScreen.hidden) return;
+    speechBusy=true;
+    startGame();
+    if(currentRun!==runToken || thinkScreen.hidden)return;
       speakOnce("Let's play!", needsGap => {
         speechBusy=false;
         if (needsGap) speechGapTimer=setTimeout(() => { speechGapTimer=0; continueSpeech(); },600);
         else continueSpeech();
       });
-    },cancelledPrime ? 600 : 150); // cancel直後にはspeakしない
+
   }
   function closeThink() {
+    enterScene('home');prepare("Let's play!");
     runToken++;
     clearTimers();
     cancelThinkDrag();

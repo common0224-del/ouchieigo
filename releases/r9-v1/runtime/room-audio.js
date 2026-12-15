@@ -1,3 +1,5 @@
+import {prepare} from './prerecorded-audio.js';
+import {SHOP_WELCOMES} from './shop-conversation.js';
 import{pageSaves,createSavedRecord}from'./save-state.js';
 import{shopPhrase,createShopWelcomeSelector}from'./shop-conversation.js';
 import{createSpeechPlayback,selectEnglishVoice,recordedEngine,RecordedUtterance}from'./speech-playback.js';
@@ -22,6 +24,13 @@ export function createRoomAudio({app,storage=globalThis.localStorage,engine=reco
  let muteRecord,muted=false;
  muteRecord=createSavedRecord({key:ROOM_AUDIO_SETTINGS_KEY,storage,initial:{version:1,muted:false},label:'消音設定',onRestore(value){if(muteRecord){muted=value.muted===true;if(muted)stop('muted');}}});
  muted=muteRecord.value.muted===true;
+ if(!muted){
+   prepare(ACTION_AUDIO.interior);
+   for(const line of SHOP_WELCOMES)prepare(line,'father');
+   prepare(ACTION_AUDIO.cat);
+   for(const key of ['rotate','store','confirm','undo','cancel','close','apply'])prepare(ACTION_AUDIO[key]);
+   for(const name of Object.values(FURNITURE_AUDIO))prepare(name);
+ }
  const emit=event=>{try{observe(event)}catch{}};
  const state={activeUtterance:null,speechStartTimer:null,speechWatchTimer:null,instructionSpeechActive:false};let speechTimer=null,tapTimer=null,latest=null,generation=0,canvasTap=null,lastTap=null,uiTap=null,primed=false,primePromise=Promise.resolve(),finishPrime=null;
  const safeEngine=engine;
@@ -31,9 +40,9 @@ export function createRoomAudio({app,storage=globalThis.localStorage,engine=reco
  function prepareGesture(){} // No device-TTS silent priming.
  function speak(text,{immediate=false,role='mother'}={}){
   if(muted||!text||document.hidden)return;cancelTap();const token=++generation,requestedAt=now();latest=text;clearTimeout(speechTimer);
-  // Existing 80ms coalescing is kept. No voice enumeration or synthesis request.
+  // Coalesce same-task requests. Keep double-tap detection separate.
   const fire=()=>{speechTimer=null;if(muted||token!==generation||document.hidden)return;const u=new Utterance(text);u._audioRole=role;u._requestedAt=requestedAt;latest=null;emit({type:'request',text,at:now()});player(u)};
-  if(immediate)fire();else speechTimer=setTimeout(fire,80);
+  if(immediate)fire();else speechTimer=setTimeout(fire,16);
  }
  function setMuted(value){const next=Boolean(value);if(next===muted)return muted;muted=next;if(muted){stop('muted');primed=false;}else cancelCanvas();muteRecord.update(value=>{value.version=1;value.muted=muted;});return muted;}
  function syncMute(event){
@@ -56,7 +65,12 @@ export function createRoomAudio({app,storage=globalThis.localStorage,engine=reco
  const key=e=>{if(e.target.closest?.('#room-audio-toggle')||muted)return;if(e.detail!==0||!e.isTrusted)return;const shopButton=e.target.closest?.('#compact-shop,#coin-shop button,#purchase-confirm button,#shop-material button');if(shopButton&&!shopButton.disabled)prepareGesture();const t=uiAudioTarget(e.target);if(t){prepareGesture();speak(t.text,{immediate:t.home,role:t.role})}};
  const hidden=()=>{if(document.hidden)stop('visibility-hidden')};
  document.addEventListener('pointerdown',down,true);document.addEventListener('pointermove',move,true);document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',cancelCanvas,true);document.addEventListener('click',key,true);document.addEventListener('visibilitychange',hidden);window.addEventListener('blur',stop);window.addEventListener('pagehide',stop);
- return{speak,setMuted,isMuted:()=>muted,shop:(kind,id)=>{if(kind==='stop'){stop('shop-exit');return;}if(muted)return;if(kind==='welcome')stop('shop-entry');speak(kind==='welcome'?nextWelcome():shopPhrase(kind,id),{role:'father'});},action:id=>speak(ACTION_AUDIO[id]),stop,beginCanvas,moveCanvas,endCanvas,cancelCanvas,dispose(){window.removeEventListener('storage',syncMute);window.removeEventListener('pageshow',syncMute);muteRecord.release();stop();document.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',cancelCanvas,true);document.removeEventListener('click',key,true);document.removeEventListener('visibilitychange',hidden);window.removeEventListener('blur',stop);window.removeEventListener('pagehide',stop);}};
+ return{speak,setMuted,isMuted:()=>muted,shop:(kind,id)=>{if(kind==='stop'){stop('shop-exit');return;}if(muted)return;if(kind==='welcome'){
+    stop('shop-entry');
+    for(const name of ['cancel','insufficient','goodbye'])prepare(shopPhrase(name),'father');
+    for(const item of Object.keys(FURNITURE_AUDIO))prepare(shopPhrase('select',item),'father');
+   }
+   if(kind==='select')prepare(shopPhrase('purchased',id),'father');speak(kind==='welcome'?nextWelcome():shopPhrase(kind,id),{role:'father'});},action:id=>speak(ACTION_AUDIO[id]),stop,beginCanvas,moveCanvas,endCanvas,cancelCanvas,dispose(){window.removeEventListener('storage',syncMute);window.removeEventListener('pageshow',syncMute);muteRecord.release();stop();document.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',cancelCanvas,true);document.removeEventListener('click',key,true);document.removeEventListener('visibilitychange',hidden);window.removeEventListener('blur',stop);window.removeEventListener('pagehide',stop);}};
 }
 // Pixel-accurate cat read target; no cat action or furniture hit-test change.
 export function createCatAudioHit(){let region=null;const cache=new WeakMap();return{clear(){region=null},record(value){region=value},hit(x,y,blocked){const r=region;if(!r||blocked(r.index)||x<r.rect.x||y<r.rect.y||x>=r.rect.x+r.rect.width||y>=r.rect.y+r.rect.height)return false;try{let mask=cache.get(r.image);if(!mask){const c=document.createElement('canvas');c.width=r.image.naturalWidth||r.image.width;c.height=r.image.naturalHeight||r.image.height;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(r.image,0,0);mask={data:ctx.getImageData(0,0,c.width,c.height).data,width:c.width,height:c.height};cache.set(r.image,mask)}const sx=Math.floor((x-r.rect.x)/r.rect.width*mask.width),sy=Math.floor((y-r.rect.y)/r.rect.height*mask.height);return mask.data[(sy*mask.width+sx)*4+3]>=128;}catch{return false;}}};}
