@@ -6462,7 +6462,7 @@
     },
     "beta.html": {
       "bytes": 1855,
-      "sha256": "12cac55b4351c265722c5f38abc81ffc01219a5380fcf26cc426b11769ba656f"
+      "sha256": "08d4b36c0893ff467c3f14ae21fcd452107c0b8e851c248dfb84601872b6042f"
     },
     "boy-daywear-v2.png.webp": {
       "bytes": 29886,
@@ -6554,7 +6554,7 @@
     },
     "index.html": {
       "bytes": 125456,
-      "sha256": "27007c84a182f23d9ef6042c87b8f47434bc5f365ab2e9ac3bfef13378743c67"
+      "sha256": "7cfea135b2c0b12fc6b0167115aa50db6da17b702ac658f05e3e8b5ac60496e8"
     },
     "item-match-bathtub-v1.webp": {
       "bytes": 25612,
@@ -7801,8 +7801,8 @@
       "sha256": "25db2fb0fa56519addfd345ac1303a0c56ea15b0beae0ce1657615229f7ed82b"
     },
     "releases/r9-v1/runtime/bootstrap.js": {
-      "bytes": 209450,
-      "sha256": "9400cb7a6f4f7e5876e05c9afacd955f78352249e20ed1f7dc4f03d2b892401d"
+      "bytes": 209542,
+      "sha256": "b3f155e12948b286664f253e835bfa4c1473a2583856e804a727d51190804bf0"
     },
     "releases/r9-v1/runtime/catalog-thumbnail-bounds.js": {
       "bytes": 2409,

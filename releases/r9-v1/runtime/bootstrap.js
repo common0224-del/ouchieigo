@@ -1439,7 +1439,11 @@ const integrationSpeech={recordedEngine,RecordedUtterance,createSpeechPlayback,s
       else rightEligible.push(card);
     }
     const leftPairs = [];
-    for(let i=0;i<leftEligible.length;i++)for(let j=i+1;j<leftEligible.length;j++){const words=[q.leftAnswer,leftEligible[i].word,leftEligible[j].word];if(!(words.includes('Can you')&&words.includes('Can I')))leftPairs.push([leftEligible[i],leftEligible[j]]);}
+    for (let i = 0; i < leftEligible.length; i++) for (let j = i + 1; j < leftEligible.length; j++) {
+      const words = [q.leftAnswer, leftEligible[i].word, leftEligible[j].word];
+      if (words.includes('Can I') && (words.includes('Can you') || words.includes('I want to'))) continue;
+      leftPairs.push([leftEligible[i], leftEligible[j]]);
+    }
     const rightPairs = [];
     for (let i = 0; i < rightEligible.length; i++) for (let j = i + 1; j < rightEligible.length; j++) {
       const pair = [rightEligible[i],rightEligible[j]];

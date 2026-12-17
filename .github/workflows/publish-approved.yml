@@ -44,7 +44,7 @@ jobs:
       - name: Verify reviewed manifest and builder before execution
         shell: bash
         run: |
-          echo "63f8c901e30bf03e31bf43d3a8e637481d673e5cd7b6d536190c78da49a29ecf  deploy-allowlist.json" | sha256sum --check --strict
+          echo "5f59d2a83acb5e7fb7282ef25487cee01c99cc08fba2343048b0936e0758ca78  deploy-allowlist.json" | sha256sum --check --strict
           echo "319e2d60106b422d52e63f7909d079c27233ae4bb119c85076a4b3ed87e352f2  scripts/build-public-release.py" | sha256sum --check --strict
       - name: Build reviewed allowlist
         shell: bash
@@ -57,10 +57,10 @@ jobs:
           import hashlib,json,sys
           R=Path.cwd(); D=Path(sys.argv[1]).resolve()
           sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-          assert sha(R/'deploy-allowlist.json')=="63f8c901e30bf03e31bf43d3a8e637481d673e5cd7b6d536190c78da49a29ecf", 'Unapproved manifest'
+          assert sha(R/'deploy-allowlist.json')=="5f59d2a83acb5e7fb7282ef25487cee01c99cc08fba2343048b0936e0758ca78", 'Unapproved manifest'
           assert sha(R/'scripts/build-public-release.py')=="319e2d60106b422d52e63f7909d079c27233ae4bb119c85076a4b3ed87e352f2", 'Unapproved builder'
           m=json.loads((R/'deploy-allowlist.json').read_text())['files']
-          assert len(m)==2036 and sum(v['bytes']for v in m.values())==44539801
+          assert len(m)==2036 and sum(v['bytes']for v in m.values())==44539893
           paths={str(p.relative_to(D))for p in D.rglob('*')if p.is_file()}
           assert paths==set(m)|{'.nojekyll'}, 'Unexpected/missing artifact file'
           assert not any(p.is_symlink()for p in D.rglob('*')), 'Artifact symlink'
@@ -75,7 +75,7 @@ jobs:
           assert sum(k.endswith('.mp3') for k in m)==1436
           assert sum(k.endswith('.wav') for k in m)==127
           assert 'index.html'in m and 'my-room/index.html'in m
-          print(json.dumps({'verifiedFiles':len(paths),'bytes':sum(v['bytes']for v in m.values()),'manifestSha256':'63f8c901e30bf03e31bf43d3a8e637481d673e5cd7b6d536190c78da49a29ecf'}))
+          print(json.dumps({'verifiedFiles':len(paths),'bytes':sum(v['bytes']for v in m.values()),'manifestSha256':'5f59d2a83acb5e7fb7282ef25487cee01c99cc08fba2343048b0936e0758ca78'}))
           PY
       - name: Archive and verify all approved files including Pages control file
         shell: bash
@@ -96,7 +96,7 @@ jobs:
            for member in files:
             data=t.extractfile(member).read(); v=expected[name(member)]
             assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'], member.name
-          print('Verified Pages tar: 2037 files, 44539801 bytes; all SHA256 match')
+          print('Verified Pages tar: 2037 files, 44539893 bytes; all SHA256 match')
           PYCODE
       - name: Upload only verified Pages archive
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
